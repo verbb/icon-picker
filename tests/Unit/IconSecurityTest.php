@@ -5,6 +5,7 @@ declare(strict_types=1);
 use verbb\iconpicker\IconPicker;
 use verbb\iconpicker\base\RemoteSvgIconSet;
 use verbb\iconpicker\fields\IconPickerField;
+use verbb\iconpicker\helpers\IconPickerHelper;
 use verbb\iconpicker\models\Icon;
 use verbb\iconpicker\variables\IconPickerVariable;
 
@@ -200,6 +201,34 @@ describe('Remote SVG catalog trust', function() {
     });
 });
 
+describe('Sprite sheet URL fallback', function() {
+    it('only treats absolute URLs that are not built on a request-derived @web as fixed', function(bool $dynamic, ?string $web, string $url, bool $expected) {
+        $settings = IconPicker::$plugin->getSettings();
+        $request = Craft::$app->getRequest();
+        $previousUrl = $settings->iconSetsUrl;
+        $previousDynamic = $request->isWebAliasSetDynamically;
+        $previousWeb = Craft::getAlias('@web', false);
+
+        try {
+            $settings->iconSetsUrl = $url;
+            $request->isWebAliasSetDynamically = $dynamic;
+            Craft::setAlias('@web', $web);
+
+            expect(IconPickerHelper::hasFixedIconSetsUrl())->toBe($expected);
+        } finally {
+            $settings->iconSetsUrl = $previousUrl;
+            $request->isWebAliasSetDynamically = $previousDynamic;
+            Craft::setAlias('@web', $previousWeb ?: null);
+        }
+    })->with([
+        'configured @web' => [false, 'https://site.test', 'https://site.test/icon-picker/', true],
+        'request-derived @web' => [true, 'https://other.test', 'https://other.test/icon-picker/', false],
+        'separate CDN URL' => [true, 'https://other.test', 'https://cdn.example.com/icons/', true],
+        'relative URL' => [false, 'https://site.test', '/icon-picker/', false],
+        'non-HTTP URL' => [false, 'https://site.test', 'file:///icons/', false],
+    ]);
+});
+
 describe('Icon path containment', function() {
     it('refuses to read files outside the configured icon sets path', function() {
         expect(IconPicker::$plugin)->not->toBeNull();
@@ -274,7 +303,20 @@ describe('Icon path containment', function() {
                 ->and((string)$variable->spritesheet('../outside.svg'))->toBe('')
                 ->and((string)$variable->spritesheet('linked-sprites.svg'))->toContain('LINKED_MARKER')
                 ->and((string)$variable->spritesheet('notes.txt'))->toBe('')
-                ->and((string)$variable->spritesheet('missing-sprites.svg'))->toBe('');
+                ->and((string)$variable->spritesheet('missing-sprites.svg'))->toBe('')
+                ->and((string)$variable->spritesheet('nested/demo-sprites.svg?v=3'))->toContain('<symbol id="demo">')
+                ->and((string)$variable->spritesheet('nested/demo-sprites.svg#icons'))->toContain('<symbol id="demo">');
+
+            // Sheets elsewhere in the web root are read from disk too, but nothing outside it.
+            $previousWebroot = Craft::getAlias('@webroot', false);
+            Craft::setAlias('@webroot', $tmp);
+
+            try {
+                expect((string)$variable->spritesheet('../outside.svg'))->toContain('LINKED_MARKER')
+                    ->and((string)$variable->spritesheet('../../outside.svg'))->toBe('');
+            } finally {
+                Craft::setAlias('@webroot', $previousWebroot ?: null);
+            }
         } finally {
             $settings->iconSetsPath = $previousPath;
             $settings->iconSetsUrl = $previousUrl;
