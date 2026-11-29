@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed a high-severity server-side request forgery vulnerability.
+
 ## 1.1.14 - 2022-08-27
 
 ### Fixed

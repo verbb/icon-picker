@@ -30,6 +30,33 @@ class IconPickerHelper
         return UrlHelper::siteUrl($url);
     }
 
+    /**
+     * Reads an SVG from the icon sets folder on disk. The resolved path must stay inside the configured folder, so stored or template-supplied values can't reach other files.
+     */
+    public static function getLocalSvgContents($path)
+    {
+        $settings = IconPicker::$plugin->getSettings();
+        $root = realpath((string)$settings->getIconSetsPath());
+
+        if ($root === false || !is_dir($root)) {
+            return '';
+        }
+
+        $path = ltrim(str_replace('\\', '/', (string)$path), '/');
+        $resolved = realpath($root . DIRECTORY_SEPARATOR . $path);
+
+        // Containment check against the resolved root, after symlinks and `..` are resolved
+        if ($resolved === false || strpos($resolved, $root . DIRECTORY_SEPARATOR) !== 0) {
+            return '';
+        }
+
+        if (!is_file($resolved) || !preg_match('/\.svg$/i', $resolved)) {
+            return '';
+        }
+
+        return (string)@file_get_contents($resolved);
+    }
+
     public static function getFileContents($url)
     {
         try {
