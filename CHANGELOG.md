@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+### Changed
+- Plugin settings and icon set actions now require an admin, matching the settings pages. Regenerating icon set caches requires access to the Icon Picker utility.
+
 ### Fixed
+- Fixed a high-severity privilege escalation vulnerability.
 - Fixed a high-severity object injection vulnerability.
 - Fixed a high-severity server-side request forgery vulnerability.
 - Fixed a high-severity path traversal vulnerability.
