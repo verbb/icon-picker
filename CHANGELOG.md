@@ -4,6 +4,7 @@
 
 ### Changed
 - `craft.iconPicker.spritesheet()` now reads sprite sheets from disk when they’re in the icon sets folder or elsewhere in the web root. Other sheets are still fetched from the Icon Sets URL, as long as it doesn’t rely on an automatically detected `@web` alias. If a sheet that isn’t a file on disk stops loading, set `@web` in your config or use a full URL for Icon Sets URL.
+- `craft.iconPicker.inline()` now only inlines `.svg` files inside the icon sets folder, and renders nothing for a path outside it. Move any SVGs you inline this way into the icon sets folder.
 
 ### Fixed
 - Fixed a high-severity server-side request forgery vulnerability.
