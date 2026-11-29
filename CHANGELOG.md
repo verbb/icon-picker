@@ -4,6 +4,7 @@
 
 ### Fixed
 - Fixed a high-severity server-side request forgery vulnerability.
+- Fixed a high-severity path traversal vulnerability.
 
 ## 1.1.14 - 2022-08-27
 

@@ -227,16 +227,14 @@ class Service extends Component
 
     public function inline($icon)
     {
-        $settings = IconPicker::$plugin->getSettings();
-        $iconSetsPath = $settings->getIconSetsPath();
+        // Only SVGs inside the icon sets folder can be inlined, as the stored value comes from field input
+        $contents = IconPickerHelper::getLocalSvgContents($icon);
 
-        $path = FileHelper::normalizePath($iconSetsPath . DIRECTORY_SEPARATOR . $icon);
-
-        if (!file_exists($path)) {
+        if ($contents === '') {
             return '';
         }
 
-        return Template::raw(@file_get_contents($path));
+        return Template::raw($contents);
     }
 
     public function getSpriteSheets()
@@ -374,6 +372,7 @@ class Service extends Component
 
         if ($fullPath) {
             $folder = FileHelper::normalizePath($suppressErrors ? @pathinfo($path, PATHINFO_DIRNAME) : pathinfo($path, PATHINFO_DIRNAME));
+
             return rtrim($folder, '/') . '/';
         } else {
             if ($suppressErrors ? !@is_dir($path) : !is_dir($path)) {

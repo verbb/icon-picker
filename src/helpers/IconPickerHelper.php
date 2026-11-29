@@ -35,6 +35,20 @@ class IconPickerHelper
      */
     public static function getLocalSvgContents($path)
     {
+        $resolved = self::getLocalSvgPath($path);
+
+        if (!$resolved) {
+            return '';
+        }
+
+        return (string)@file_get_contents($resolved);
+    }
+
+    /**
+     * Resolves a path relative to the icon sets folder, returning an empty string unless it's an SVG file inside that folder.
+     */
+    public static function getLocalSvgPath($path)
+    {
         $settings = IconPicker::$plugin->getSettings();
         $root = realpath((string)$settings->getIconSetsPath());
 
@@ -54,7 +68,7 @@ class IconPickerHelper
             return '';
         }
 
-        return (string)@file_get_contents($resolved);
+        return $resolved;
     }
 
     public static function getFileContents($url)

@@ -76,16 +76,8 @@ class IconModel extends Model
 
     public function getPath()
     {
-        $settings = IconPicker::$plugin->getSettings();
-        $iconSetsPath = $settings->getIconSetsPath();
-
-        $path = FileHelper::normalizePath($iconSetsPath . DIRECTORY_SEPARATOR . $this->icon);
-
-        if (!file_exists($path)) {
-            return '';
-        }
-
-        return $path;
+        // Keep the path inside the icon sets folder, as the stored value comes from field input
+        return IconPickerHelper::getLocalSvgPath($this->icon);
     }
 
     public function getInline()
@@ -120,7 +112,7 @@ class IconModel extends Model
                 'url' => $this->sprite,
                 'label' => $this->sprite,
             ];
-        } else if ($this->type === 'glyph') {
+        } elseif ($this->type === 'glyph') {
             return [
                 'type' => 'glyph',
                 'name' => $this->iconSet,
@@ -128,7 +120,7 @@ class IconModel extends Model
                 'url' => $this->getGlyph(),
                 'label' => $this->glyphName,
             ];
-        } else if ($this->type === 'css') {
+        } elseif ($this->type === 'css') {
             if ($remoteSet = $this->getRemoteSet()) {
                 return [
                     'type' => 'css',
@@ -153,9 +145,9 @@ class IconModel extends Model
     {
         if ($format === 'decimal') {
             return $this->glyphId;
-        } else if ($format === 'hex') {
+        } elseif ($format === 'hex') {
             return dechex($this->glyphId);
-        } else if ($format === 'char') {
+        } elseif ($format === 'char') {
             return '&#' . $this->glyphId;
         }
 
