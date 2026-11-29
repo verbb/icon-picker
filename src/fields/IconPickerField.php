@@ -132,8 +132,9 @@ class IconPickerField extends Field
             $value = [];
         }
 
-        // The display value is built from the icon set, so never take it from submitted field values
-        unset($value['displayValue']);
+        // Only keep the stored icon properties. The display value is built from the icon set, and any other key
+        // would be applied to the model as configuration, including behaviours and event handlers.
+        $value = array_intersect_key($value, array_flip(['value', 'iconSet', 'type', 'label', 'keywords']));
 
         return new Icon($value);
     }

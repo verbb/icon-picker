@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- Fixed a high-severity object injection vulnerability.
 - Fixed a high-severity server-side request forgery vulnerability.
 - Fixed a high-severity path traversal vulnerability.
 - Fixed submitted field values being able to set an icon’s display markup.
