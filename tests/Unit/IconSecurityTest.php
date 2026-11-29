@@ -20,6 +20,35 @@ describe('Icon normalize security', function() {
         expect($icon->getDisplayValue())->not->toBe('<svg><title>forged</title></svg>');
     });
 
+    it('keeps only stored icon properties from field POST', function() {
+        $field = (new ReflectionClass(IconPickerField::class))->newInstanceWithoutConstructor();
+        $stored = [
+            'value' => 'heart',
+            'iconSet' => 'demo-css',
+            'iconSetHandle' => 'demoCss',
+            'iconSetUid' => 'uid-1',
+            'type' => Icon::TYPE_CSS,
+            'label' => 'Heart',
+            'keywords' => 'love',
+        ];
+
+        $icon = $field->normalizeValue($stored + [
+            'as extra' => yii\base\Behavior::class,
+            'on init' => static fn() => null,
+            'scenario' => 'other',
+            'unknown' => 'ignored',
+        ]);
+
+        expect($icon->value)->toBe('heart')
+            ->and($icon->iconSetUid)->toBe('uid-1')
+            ->and($icon->label)->toBe('Heart')
+            ->and($icon->getBehavior('extra'))->toBeNull()
+            ->and($icon->hasEventHandlers(Icon::EVENT_INIT))->toBeFalse()
+            ->and($icon->getScenario())->toBe(Icon::SCENARIO_DEFAULT);
+
+        expect($field->normalizeValue(json_encode($stored))->iconSetHandle)->toBe('demoCss');
+    });
+
     it('emits semicolon-terminated glyph entities without HTML-encoding them in CP preview', function() {
         $field = (new ReflectionClass(IconPickerField::class))->newInstanceWithoutConstructor();
         $icon = $field->normalizeValue([

@@ -234,9 +234,9 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
             $value = [];
         }
 
-        // Presentation markup is never authoritative from field POST — hydrate from
-        // catalog/cache after load (SEC-03).
-        unset($value['displayValue']);
+        // Only keep the stored icon properties. Presentation markup is hydrated from the catalog after load, and any
+        // other key would be applied to the model as configuration, including behaviours and event handlers.
+        $value = array_intersect_key($value, array_flip(['value', 'iconSet', 'iconSetHandle', 'iconSetUid', 'type', 'label', 'keywords']));
 
         // Reject path traversal / absolute escapes in the stored relative value.
         if (isset($value['value']) && is_string($value['value']) && !$this->_isSafeIconValue($value['value'], $value['type'] ?? null)) {

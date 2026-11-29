@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- Fixed a high-severity object injection vulnerability.
 - Fixed a high-severity server-side request forgery vulnerability.
 
 ## 3.1.10 - 2026-11-29
