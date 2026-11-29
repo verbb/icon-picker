@@ -16,8 +16,8 @@ class IconPickerVariable
 
     public function spritesheet($path): Markup
     {
-        $url = IconPickerHelper::getIconUrl($path);
-        $sheet = IconPickerHelper::getFileContents($url);
+        // Read the sheet from disk, rather than over HTTP from a URL that can be derived from the request host
+        $sheet = IconPickerHelper::getLocalSvgContents((string)$path);
 
         return Template::raw($sheet);
     }

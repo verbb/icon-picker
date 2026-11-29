@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed a high-severity server-side request forgery vulnerability.
+
 ## 3.1.10 - 2026-11-29
 
 ### Changed

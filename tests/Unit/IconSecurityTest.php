@@ -6,6 +6,7 @@ use verbb\iconpicker\IconPicker;
 use verbb\iconpicker\base\RemoteSvgIconSet;
 use verbb\iconpicker\fields\IconPickerField;
 use verbb\iconpicker\models\Icon;
+use verbb\iconpicker\variables\IconPickerVariable;
 
 describe('Icon normalize security', function() {
     it('strips forged displayValue from field POST', function() {
@@ -204,6 +205,46 @@ describe('Icon path containment', function() {
             @unlink($tmp . '/synthetic.svg');
             @unlink($tmp . '/icons/linked.svg');
             @unlink($tmp . '/icons/ok.svg');
+            @rmdir($tmp . '/icons');
+            @rmdir($tmp);
+        }
+    });
+
+    it('reads sprite sheets from the icon sets path instead of over HTTP', function() {
+        $tmp = sys_get_temp_dir() . '/icon-picker-test-' . bin2hex(random_bytes(4));
+        mkdir($tmp);
+        mkdir($tmp . '/icons');
+        mkdir($tmp . '/icons/nested');
+        file_put_contents($tmp . '/outside.svg', '<svg><title>OUTSIDE_MARKER</title></svg>');
+        file_put_contents($tmp . '/icons/notes.txt', 'TEXT_MARKER');
+        file_put_contents($tmp . '/icons/nested/demo-sprites.svg', '<svg><symbol id="demo"></symbol></svg>');
+        symlink($tmp . '/outside.svg', $tmp . '/icons/linked-sprites.svg');
+
+        $settings = IconPicker::$plugin->getSettings();
+        $previousPath = $settings->iconSetsPath;
+        $previousUrl = $settings->iconSetsUrl;
+        $settings->iconSetsPath = $tmp . '/icons';
+
+        // An unreachable URL proves the sheet doesn't come from an HTTP request.
+        $settings->iconSetsUrl = 'http://127.0.0.1:9/icon-picker/';
+
+        try {
+            $variable = new IconPickerVariable();
+
+            expect((string)$variable->spritesheet('nested/demo-sprites.svg'))->toContain('<symbol id="demo">')
+                ->and((string)$variable->spritesheet('/nested/demo-sprites.svg'))->toContain('<symbol id="demo">')
+                ->and((string)$variable->spritesheet('../outside.svg'))->toBe('')
+                ->and((string)$variable->spritesheet('linked-sprites.svg'))->toBe('')
+                ->and((string)$variable->spritesheet('notes.txt'))->toBe('')
+                ->and((string)$variable->spritesheet('missing-sprites.svg'))->toBe('');
+        } finally {
+            $settings->iconSetsPath = $previousPath;
+            $settings->iconSetsUrl = $previousUrl;
+            @unlink($tmp . '/icons/linked-sprites.svg');
+            @unlink($tmp . '/icons/nested/demo-sprites.svg');
+            @unlink($tmp . '/icons/notes.txt');
+            @unlink($tmp . '/outside.svg');
+            @rmdir($tmp . '/icons/nested');
             @rmdir($tmp . '/icons');
             @rmdir($tmp);
         }
