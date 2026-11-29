@@ -31,11 +31,11 @@ class IconPickerHelper
     }
 
     /**
-     * Reads an SVG from the icon sets folder on disk. The resolved path must stay inside the configured folder, so stored or template-supplied values can't reach other files.
+     * Reads an SVG from the icon sets folder on disk. The path must stay inside the configured folder (or `$boundary`, when given), so stored or template-supplied values can't reach other files.
      */
-    public static function getLocalSvgContents($path)
+    public static function getLocalSvgContents($path, $boundary = null)
     {
-        $resolved = self::getLocalSvgPath($path);
+        $resolved = self::getLocalSvgPath($path, $boundary);
 
         if (!$resolved) {
             return '';
@@ -45,22 +45,23 @@ class IconPickerHelper
     }
 
     /**
-     * Resolves a path relative to the icon sets folder, returning an empty string unless it's an SVG file inside that folder.
+     * Resolves a path relative to the icon sets folder, returning an empty string unless it's an SVG file inside that folder (or `$boundary`, when given).
      */
-    public static function getLocalSvgPath($path)
+    public static function getLocalSvgPath($path, $boundary = null)
     {
         $settings = IconPicker::$plugin->getSettings();
-        $root = realpath((string)$settings->getIconSetsPath());
+        $root = rtrim(FileHelper::normalizePath((string)$settings->getIconSetsPath()), '/\\');
+        $boundary = ($boundary !== null) ? rtrim(FileHelper::normalizePath((string)$boundary), '/\\') : $root;
+        $path = str_replace('\\', '/', (string)$path);
 
-        if ($root === false || !is_dir($root)) {
+        if ($root === '' || $boundary === '' || !is_dir($root) || strpos($path, "\0") !== false) {
             return '';
         }
 
-        $path = ltrim(str_replace('\\', '/', (string)$path), '/');
-        $resolved = realpath($root . DIRECTORY_SEPARATOR . $path);
+        $resolved = FileHelper::normalizePath($root . DIRECTORY_SEPARATOR . ltrim($path, '/'));
 
-        // Containment check against the resolved root, after symlinks and `..` are resolved
-        if ($resolved === false || strpos($resolved, $root . DIRECTORY_SEPARATOR) !== 0) {
+        // Containment is checked on the normalized path rather than with `realpath()`, so `..` can't leave the folder, but symlinked icon folders the site has set up inside it keep working
+        if (strpos($resolved, $boundary . DIRECTORY_SEPARATOR) !== 0) {
             return '';
         }
 
@@ -69,6 +70,28 @@ class IconPickerHelper
         }
 
         return $resolved;
+    }
+
+    /**
+     * Whether the icon sets URL is fixed by the site's config, rather than built from the host the visitor sent. Craft derives `@web` from the request when it isn't set explicitly.
+     */
+    public static function isIconSetsUrlFixed()
+    {
+        $request = Craft::$app->getRequest();
+
+        if ($request->getIsConsoleRequest() || !$request->isWebAliasSetDynamically) {
+            return true;
+        }
+
+        $iconSetsUrl = (string)IconPicker::$plugin->getSettings()->getIconSetsUrl();
+        $web = (string)Craft::getAlias('@web');
+
+        // A relative URL is resolved against the site URL, which can also be based on `@web`
+        if (!preg_match('#^https?://#i', $iconSetsUrl)) {
+            return false;
+        }
+
+        return $web === '' || stripos($iconSetsUrl, $web) !== 0;
     }
 
     public static function getFileContents($url)

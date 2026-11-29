@@ -30,8 +30,18 @@ class IconPickerVariable
 
     public function spritesheet($path)
     {
-        // Read the sheet from disk, rather than over HTTP from a URL that can be derived from the request host
-        $sheet = IconPickerHelper::getLocalSvgContents($path);
+        // Read the sheet from disk where we can, ignoring any cache-busting query string. Template paths have always been able to reach any public file through `..`, so allow anything in the web root as well.
+        $diskPath = preg_replace('/[?#].*$/', '', (string)$path);
+        $sheet = IconPickerHelper::getLocalSvgContents($diskPath);
+
+        if ($sheet === '' && ($webroot = Craft::getAlias('@webroot', false))) {
+            $sheet = IconPickerHelper::getLocalSvgContents($diskPath, $webroot);
+        }
+
+        // Sheets that aren't on disk (a CDN, or a dynamically served file) are still fetched over HTTP, but only when the URL comes from the site's config. Otherwise the visitor's Host header would decide where it goes.
+        if ($sheet === '' && IconPickerHelper::isIconSetsUrlFixed()) {
+            $sheet = IconPickerHelper::getFileContents(IconPickerHelper::getIconUrl($path));
+        }
 
         return Template::raw($sheet);
     }
