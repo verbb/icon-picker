@@ -93,11 +93,11 @@ class IconPickerHelper
     }
 
     /**
-     * Reads an SVG from the icon sets folder on disk. The resolved path must stay inside the configured folder, so template-supplied values can't reach other files.
+     * Reads an SVG from the icon sets folder on disk. The resolved path must stay inside the configured folder, or the given boundary folder, so template-supplied values can't reach other files.
      */
-    public static function getLocalSvgContents(string $path): string
+    public static function getLocalSvgContents(string $path, ?string $boundary = null): string
     {
-        $resolved = self::getLocalSvgPath($path);
+        $resolved = self::getLocalSvgPath($path, $boundary);
 
         if ($resolved === '') {
             return '';
@@ -107,14 +107,15 @@ class IconPickerHelper
     }
 
     /**
-     * Resolves a path relative to the icon sets folder, returning an empty string unless it's an SVG file inside that folder.
+     * Resolves a path relative to the icon sets folder, returning an empty string unless it's an SVG file inside that folder, or inside the given boundary folder.
      */
-    public static function getLocalSvgPath(string $path): string
+    public static function getLocalSvgPath(string $path, ?string $boundary = null): string
     {
         $settings = IconPicker::$plugin->getSettings();
         $root = rtrim(FileHelper::normalizePath($settings->getIconSetsPath()), DIRECTORY_SEPARATOR);
+        $limit = $boundary !== null ? rtrim(FileHelper::normalizePath($boundary), DIRECTORY_SEPARATOR) : $root;
 
-        if ($root === '' || !is_dir($root) || str_contains($path, "\0")) {
+        if ($root === '' || $limit === '' || !is_dir($root) || str_contains($path, "\0")) {
             return '';
         }
 
@@ -123,7 +124,7 @@ class IconPickerHelper
 
         // Containment is checked on the normalized path, so `..` can't leave the folder, but symlinks the site has
         // placed inside it still work
-        if (!str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)) {
+        if (!str_starts_with($resolved, $limit . DIRECTORY_SEPARATOR)) {
             return '';
         }
 
