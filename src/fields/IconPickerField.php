@@ -132,6 +132,9 @@ class IconPickerField extends Field
             $value = [];
         }
 
+        // The display value is built from the icon set, so never take it from submitted field values
+        unset($value['displayValue']);
+
         return new Icon($value);
     }
 

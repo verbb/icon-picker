@@ -183,16 +183,8 @@ class Icon extends Model implements \JsonSerializable, \Countable
     public function getPath(): string
     {
         if ($this->type === self::TYPE_SVG) {
-            $settings = IconPicker::$plugin->getSettings();
-            $iconSetsPath = $settings->getIconSetsPath();
-
-            $path = FileHelper::normalizePath($iconSetsPath . DIRECTORY_SEPARATOR . $this->value);
-
-            if (!file_exists($path)) {
-                return '';
-            }
-
-            return $path;
+            // Keep the path inside the icon sets folder, as the stored value comes from field input
+            return IconPickerHelper::getLocalSvgPath((string)$this->value);
         }
 
         return '';

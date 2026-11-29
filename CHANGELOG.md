@@ -4,6 +4,8 @@
 
 ### Fixed
 - Fixed a high-severity server-side request forgery vulnerability.
+- Fixed a high-severity path traversal vulnerability.
+- Fixed submitted field values being able to set an icon’s display markup.
 
 ## 2.0.27 - 2026-10-17
 
