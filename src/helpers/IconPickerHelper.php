@@ -72,6 +72,27 @@ class IconPickerHelper
     }
 
     /**
+     * Returns whether the icon sets URL is a fixed absolute URL, rather than one built from the request's host.
+     */
+    public static function hasFixedIconSetsUrl(): bool
+    {
+        $url = (string)IconPicker::$plugin->getSettings()->getIconSetsUrl();
+
+        if (!preg_match('/^https?:\/\//i', $url)) {
+            return false;
+        }
+
+        if (!Craft::$app->getRequest()->isWebAliasSetDynamically) {
+            return true;
+        }
+
+        // When `@web` isn't set in config, Craft builds it from the request, so a URL that starts with it isn't fixed
+        $web = rtrim((string)Craft::getAlias('@web', false), '/');
+
+        return $web === '' || !str_starts_with($url, $web);
+    }
+
+    /**
      * Reads an SVG from the icon sets folder on disk. The resolved path must stay inside the configured folder, so template-supplied values can't reach other files.
      */
     public static function getLocalSvgContents(string $path): string

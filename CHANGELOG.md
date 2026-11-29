@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- `craft.iconPicker.spritesheet()` now reads sprite sheets from the icon sets folder when they're there. Sheets outside it are still fetched from the Icon Sets URL, as long as that's an absolute URL that doesn't rely on an automatically detected `@web` alias.
 - Plugin settings and icon set actions now require an admin, matching the settings pages. Regenerating icon set caches requires access to the Icon Picker utility.
 
 ### Fixed

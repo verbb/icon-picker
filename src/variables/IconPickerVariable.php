@@ -16,8 +16,16 @@ class IconPickerVariable
 
     public function spritesheet($path): Markup
     {
-        // Read the sheet from disk, rather than over HTTP from a URL that can be derived from the request host
-        $sheet = IconPickerHelper::getLocalSvgContents((string)$path);
+        $path = (string)$path;
+
+        // Read the sheet from disk, rather than over HTTP from a URL that can be derived from the request host. A
+        // version query string or fragment isn't part of the file name.
+        $sheet = IconPickerHelper::getLocalSvgContents(preg_replace('/[?#].*$/s', '', $path));
+
+        // Sheets that aren't in the icon sets folder, such as ones only on a CDN, are still fetched when the URL is fixed
+        if ($sheet === '' && IconPickerHelper::hasFixedIconSetsUrl()) {
+            $sheet = IconPickerHelper::getFileContents(IconPickerHelper::getIconUrl($path));
+        }
 
         return Template::raw($sheet);
     }
