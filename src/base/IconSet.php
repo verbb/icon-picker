@@ -182,11 +182,13 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
         // CP only needs name + url to fetch the sheet once. The parsed `sprites`
         // map is large and unused by the field UI — keep it opt-in for diagnostics.
         $spriteSheets = [];
+        $iconSetsPath = FileHelper::normalizePath(IconPicker::$plugin->getSettings()->getIconSetsPath());
 
         foreach ($this->spriteSheets as $spriteSheet => $sprites) {
             $row = [
                 'url' => IconPickerHelper::getUrlForPath($spriteSheet),
                 'name' => pathinfo($spriteSheet, PATHINFO_FILENAME),
+                'path' => ltrim(str_replace($iconSetsPath, '', FileHelper::normalizePath($spriteSheet)), '/\\'),
             ];
 
             if ($includeSprites) {

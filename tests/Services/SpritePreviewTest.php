@@ -36,3 +36,38 @@ it('keeps element previews usable when a spritesheet URL is unavailable', functi
         rmdir($root);
     }
 });
+
+it('loads element preview spritesheets from the icon sets folder', function() {
+    $root = sys_get_temp_dir() . '/sprite-preview-' . bin2hex(random_bytes(4));
+    mkdir($root);
+    file_put_contents($root . '/disk-sprites.svg', '<svg><symbol id="disk-square" viewBox="0 0 24 24"><path d="M0 0h24v24z"/></symbol></svg>');
+    $settings = IconPicker::$plugin->getSettings();
+    $previousPath = $settings->iconSetsPath;
+    $previousUrl = $settings->iconSetsUrl;
+    $settings->iconSetsPath = $root;
+    $settings->iconSetsUrl = '/unreachable-' . bin2hex(random_bytes(4)) . '/';
+    $sets = IconPicker::$plugin->getIconSets();
+    $set = new SvgSprite(['name' => 'Disk sprite preview', 'handle' => 'diskSpritePreview' . bin2hex(random_bytes(4)), 'spriteFile' => 'disk-sprites.svg']);
+    $view = Craft::$app->getView();
+
+    try {
+        expect($sets->saveIconSet($set))->toBeTrue();
+        $set->populateIcons(false);
+        expect($set->getSpriteSheets()[0]['path'])->toBe('disk-sprites.svg');
+
+        $field = new IconPickerField(['handle' => 'diskPreviewIcon']);
+        $field->getPreviewHtml($set->icons[0], new Entry());
+
+        // The sheet is registered as body HTML, which console requests can't render through the asset pipeline
+        $registered = (new ReflectionProperty(craft\web\View::class, '_html'))->getValue($view);
+        expect(implode('', $registered[craft\web\View::POS_BEGIN] ?? []))->toContain('disk-square');
+    } finally {
+        if ($set->id) {
+            $sets->deleteIconSet($set);
+        }
+        $settings->iconSetsPath = $previousPath;
+        $settings->iconSetsUrl = $previousUrl;
+        unlink($root . '/disk-sprites.svg');
+        rmdir($root);
+    }
+});

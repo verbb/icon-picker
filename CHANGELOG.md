@@ -8,6 +8,7 @@
 ### Fixed
 - Fixed a high-severity object injection vulnerability.
 - Fixed a high-severity server-side request forgery vulnerability.
+- Fixed a moderate-severity server-side request forgery vulnerability.
 - Fixed SVG icons in folders symlinked into the icon sets folder not displaying.
 
 ## 3.1.10 - 2026-11-29

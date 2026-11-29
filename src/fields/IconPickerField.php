@@ -427,8 +427,14 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
 
                     // Add all spritesheets to the DOM
                     foreach ($resources['spriteSheets'] as $spriteSheet) {
-                        // Use the shared loader so unavailable resources cannot abort an element index.
-                        $spriteSheetData = IconPickerHelper::getFileContents($spriteSheet['url']);
+                        // Read the sheet from the icon sets folder, rather than over HTTP from a URL that can be derived
+                        // from the request host. Neither loader throws, so an unavailable sheet can't abort an element index.
+                        $spriteSheetData = IconPickerHelper::getLocalSvgContents((string)($spriteSheet['path'] ?? ($spriteSheet['name'] ?? '') . '.svg'));
+
+                        // Sheets that aren't in the icon sets folder are still fetched when the URL is fixed
+                        if ($spriteSheetData === '' && IconPickerHelper::hasFixedIconSetsUrl()) {
+                            $spriteSheetData = IconPickerHelper::getFileContents($spriteSheet['url']);
+                        }
 
                         if ($spriteSheetData === '') {
                             continue;
