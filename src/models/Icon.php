@@ -8,7 +8,6 @@ use verbb\iconpicker\iconsets\SvgSprite;
 
 use Craft;
 use craft\base\Model;
-use craft\helpers\FileHelper;
 use craft\helpers\Template;
 
 use Twig\Markup;
@@ -89,6 +88,7 @@ class Icon extends Model implements \JsonSerializable, \Countable
     {
         // Preserve source identity even when an existing model is saved after a rename.
         $this->getSourceIconSet();
+
         return $this->toArray();
     }
 
@@ -280,27 +280,8 @@ class Icon extends Model implements \JsonSerializable, \Countable
                 return '';
             }
 
-            $settings = IconPicker::$plugin->getSettings();
-            $iconSetsPath = $settings->getIconSetsPath();
-            $root = realpath($iconSetsPath);
-
-            if ($root === false || !is_dir($root)) {
-                return '';
-            }
-
-            $candidate = FileHelper::normalizePath($iconSetsPath . DIRECTORY_SEPARATOR . ltrim((string)$this->value, '/\\'));
-            $resolved = realpath($candidate);
-
-            // Containment: resolved path must live under the configured icon root.
-            if ($resolved === false || !str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)) {
-                return '';
-            }
-
-            if (!is_file($resolved) || !preg_match('/\.svg$/i', $resolved)) {
-                return '';
-            }
-
-            return $resolved;
+            // Containment: the path must be an SVG inside the configured icon root.
+            return IconPickerHelper::getLocalSvgPath((string)$this->value);
         }
 
         return '';

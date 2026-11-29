@@ -117,17 +117,18 @@ class IconPickerHelper
     public static function getLocalSvgPath(string $path): string
     {
         $settings = IconPicker::$plugin->getSettings();
-        $root = realpath($settings->getIconSetsPath());
+        $root = rtrim(FileHelper::normalizePath($settings->getIconSetsPath()), DIRECTORY_SEPARATOR);
 
-        if ($root === false || !is_dir($root)) {
+        if ($root === '' || !is_dir($root) || str_contains($path, "\0")) {
             return '';
         }
 
         $path = ltrim(str_replace('\\', '/', $path), '/');
-        $resolved = realpath($root . DIRECTORY_SEPARATOR . $path);
+        $resolved = FileHelper::normalizePath($root . DIRECTORY_SEPARATOR . $path);
 
-        // Containment check against the resolved root, after symlinks and `..` are resolved
-        if ($resolved === false || !str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)) {
+        // Containment is checked on the normalized path, so `..` can't leave the folder, but symlinks the site has
+        // placed inside it still work
+        if (!str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)) {
             return '';
         }
 

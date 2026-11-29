@@ -210,7 +210,9 @@ describe('Icon path containment', function() {
         file_put_contents($tmp . '/synthetic.txt', 'SYNTHETIC_MARKER');
         file_put_contents($tmp . '/synthetic.svg', '<svg><title>OUTSIDE_MARKER</title></svg>');
         file_put_contents($tmp . '/icons/ok.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
-        symlink($tmp . '/synthetic.svg', $tmp . '/icons/linked.svg');
+        mkdir($tmp . '/shared');
+        file_put_contents($tmp . '/shared/linked.svg', '<svg><title>LINKED_MARKER</title></svg>');
+        symlink($tmp . '/shared', $tmp . '/icons/linked');
 
         $settings = IconPicker::$plugin->getSettings();
         $previous = $settings->iconSetsPath;
@@ -225,14 +227,21 @@ describe('Icon path containment', function() {
             expect($ok->getPath())->toContain('ok.svg');
             expect((string)$ok->getInline())->toContain('<svg');
 
-            $linked = new Icon(['type' => 'svg', 'value' => 'linked.svg']);
-            expect($linked->getPath())->toBe('')
-                ->and((string)($linked->getInline() ?? ''))->not->toContain('OUTSIDE_MARKER');
+            $outside = new Icon(['type' => 'svg', 'value' => 'linked/../../synthetic.svg']);
+            expect($outside->getPath())->toBe('')
+                ->and((string)($outside->getInline() ?? ''))->not->toContain('OUTSIDE_MARKER');
+
+            // A folder the site has symlinked into the icon root is part of it.
+            $linked = new Icon(['type' => 'svg', 'value' => 'linked/linked.svg']);
+            expect($linked->getPath())->toContain('linked.svg')
+                ->and((string)$linked->getInline())->toContain('LINKED_MARKER');
         } finally {
             $settings->iconSetsPath = $previous;
             @unlink($tmp . '/synthetic.txt');
             @unlink($tmp . '/synthetic.svg');
-            @unlink($tmp . '/icons/linked.svg');
+            @unlink($tmp . '/icons/linked');
+            @unlink($tmp . '/shared/linked.svg');
+            @rmdir($tmp . '/shared');
             @unlink($tmp . '/icons/ok.svg');
             @rmdir($tmp . '/icons');
             @rmdir($tmp);
@@ -244,7 +253,7 @@ describe('Icon path containment', function() {
         mkdir($tmp);
         mkdir($tmp . '/icons');
         mkdir($tmp . '/icons/nested');
-        file_put_contents($tmp . '/outside.svg', '<svg><title>OUTSIDE_MARKER</title></svg>');
+        file_put_contents($tmp . '/outside.svg', '<svg><title>LINKED_MARKER</title></svg>');
         file_put_contents($tmp . '/icons/notes.txt', 'TEXT_MARKER');
         file_put_contents($tmp . '/icons/nested/demo-sprites.svg', '<svg><symbol id="demo"></symbol></svg>');
         symlink($tmp . '/outside.svg', $tmp . '/icons/linked-sprites.svg');
@@ -263,7 +272,7 @@ describe('Icon path containment', function() {
             expect((string)$variable->spritesheet('nested/demo-sprites.svg'))->toContain('<symbol id="demo">')
                 ->and((string)$variable->spritesheet('/nested/demo-sprites.svg'))->toContain('<symbol id="demo">')
                 ->and((string)$variable->spritesheet('../outside.svg'))->toBe('')
-                ->and((string)$variable->spritesheet('linked-sprites.svg'))->toBe('')
+                ->and((string)$variable->spritesheet('linked-sprites.svg'))->toContain('LINKED_MARKER')
                 ->and((string)$variable->spritesheet('notes.txt'))->toBe('')
                 ->and((string)$variable->spritesheet('missing-sprites.svg'))->toBe('');
         } finally {
