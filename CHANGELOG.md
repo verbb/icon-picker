@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.15 - 2026-11-30
 
 ### Changed
 - `craft.iconPicker.spritesheet()` now reads sprite sheets from disk when they’re in the icon sets folder or elsewhere in the web root. Other sheets are still fetched from the Icon Sets URL, as long as it doesn’t rely on an automatically detected `@web` alias. If a sheet that isn’t a file on disk stops loading, set `@web` in your config or use a full URL for Icon Sets URL.
