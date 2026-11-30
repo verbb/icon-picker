@@ -9,7 +9,7 @@
 ### Fixed
 - Fixed a high-severity privilege escalation vulnerability.
 - Fixed a high-severity object injection vulnerability.
-- Fixed a high-severity server-side request forgery vulnerability.
+- Fixed a high-severity server-side request forgery vulnerability. ([GHSA-mj37-58v4-qp4h](https://github.com/verbb/icon-picker/security/advisories/GHSA-mj37-58v4-qp4h))
 - Fixed a high-severity path traversal vulnerability.
 - Fixed submitted field values being able to set an icon’s display markup.
 
