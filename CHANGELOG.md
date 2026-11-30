@@ -7,7 +7,7 @@
 - `craft.iconPicker.inline()` now only inlines `.svg` files inside the icon sets folder, and renders nothing for a path outside it. Move any SVGs you inline this way into the icon sets folder.
 
 ### Fixed
-- Fixed a high-severity server-side request forgery vulnerability.
+- Fixed a high-severity server-side request forgery vulnerability. ([GHSA-mj37-58v4-qp4h](https://github.com/verbb/icon-picker/security/advisories/GHSA-mj37-58v4-qp4h))
 - Fixed a high-severity path traversal vulnerability.
 
 ## 1.1.14 - 2022-08-27
