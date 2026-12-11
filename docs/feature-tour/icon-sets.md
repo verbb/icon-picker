@@ -22,6 +22,13 @@ There are a few different types of Icon Sets you can create:
 - [Heroicons](https://heroicons.com/)
 - [Octicons](https://primer.style/octicons/)
 
+## Storing Icons on a Filesystem
+SVG Folder, SVG Sprite and Web Font sets read their files from the **Icons Path** folder by default. If your site runs on more than one server, or you'd rather keep icons out of your deployment, you can load them from a Craft filesystem instead, such as one using Amazon S3 or DigitalOcean Spaces.
+
+Go to **Icon Picker → Settings → General Settings**, choose the filesystem in **Icons Filesystem**, and enter the folder that holds your icons in **Filesystem Subpath**. The filesystem must have public URLs, because the field shows SVGs and loads fonts from their URLs. Icon Sets then list folders and files from the filesystem, and everything described below for **Icons Path** applies to the filesystem and subpath instead.
+
+Saved selections store paths relative to the icon folder, so moving your icons from **Icons Path** to a filesystem with the same folder structure keeps existing selections working. Icon Picker caches the list of icons and any inline SVG markup it reads, so [refresh the cache](docs:feature-tour/caching#adding-new-icons) after changing files on the filesystem.
+
 ## SVG Folders
 Use an **SVG Folder** set when your project keeps individual `.svg` files in one directory. Choose the root or a subfolder relative to the **Icons Path** plugin setting. Icon Picker scans that location and makes each SVG available in the field.
 

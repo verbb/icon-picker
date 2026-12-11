@@ -19,8 +19,13 @@ class Troubleshoot extends Component
         $settings = IconPicker::$plugin->getSettings();
 
         $results = [];
-        $results[] = $this->_checkPathSetting('Icon Sets Path', $settings->iconSetsPath);
-        $results[] = $this->_checkUrlSetting('Icon Sets URL', $settings->iconSetsUrl);
+
+        if ($settings->usesIconSetsFs()) {
+            $results[] = $this->_checkFsSetting();
+        } else {
+            $results[] = $this->_checkPathSetting('Icon Sets Path', $settings->iconSetsPath);
+            $results[] = $this->_checkUrlSetting('Icon Sets URL', $settings->iconSetsUrl);
+        }
 
         if ($iconSets === null) {
             $iconSets = IconPicker::$plugin->getIconSets()->getAllIconSets();
@@ -53,6 +58,42 @@ class Troubleshoot extends Component
             'label' => $label,
             'status' => file_exists($resolved) ? 'success' : 'error',
             'message' => "Resolved path: $resolved",
+            'details' => $details,
+        ];
+    }
+
+    private function _checkFsSetting(): array
+    {
+        $settings = IconPicker::$plugin->getSettings();
+        $handle = (string)$settings->getIconSetsFsHandle();
+        $fs = $settings->getIconSetsFs();
+        $url = $fs ? $settings->getIconSetsUrl() : null;
+
+        $details = [
+            "Original: $settings->iconSetsFs",
+            "Resolved: $handle",
+            'Exists: ' . ($fs ? '✅' : '❌'),
+        ];
+
+        if ($fs) {
+            $details[] = 'Type: ' . $fs::displayName();
+            $details[] = 'Subpath: ' . ($settings->getIconSetsSubpath() ?: '/');
+            $details[] = 'Public URLs: ' . ($url ? '✅' : '❌');
+            $details[] = "Resolved URL: $url";
+        }
+
+        if (!$fs) {
+            $message = "No filesystem exists with the handle “{$handle}”.";
+        } elseif (!$url) {
+            $message = "Files in the “{$handle}” filesystem must have public URLs.";
+        } else {
+            $message = "Resolved URL: $url";
+        }
+
+        return [
+            'label' => 'Icon Sets Filesystem',
+            'status' => $fs && $url ? 'success' : 'error',
+            'message' => $message,
             'details' => $details,
         ];
     }

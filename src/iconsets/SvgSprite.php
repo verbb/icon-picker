@@ -3,6 +3,7 @@ namespace verbb\iconpicker\iconsets;
 
 use verbb\iconpicker\IconPicker;
 use verbb\iconpicker\base\IconSet;
+use verbb\iconpicker\helpers\IconFilesystem;
 use verbb\iconpicker\helpers\IconPickerHelper;
 use verbb\iconpicker\models\Icon;
 
@@ -45,6 +46,20 @@ class SvgSprite extends IconSet
     public function getFolderOptions(): array
     {
         $options = [];
+
+        if (IconFilesystem::isEnabled()) {
+            $spriteSheets = IconFilesystem::findFiles('', [
+                'only' => ['*-sprites.svg'],
+                'recursive' => false,
+            ]);
+
+            foreach ($spriteSheets as $spriteSheet) {
+                $options[] = ['label' => '/' . $spriteSheet, 'value' => basename($spriteSheet)];
+            }
+
+            return $options;
+        }
+
         $settings = IconPicker::$plugin->getSettings();
         $iconSetsPath = $settings->getIconSetsPath();
 
@@ -65,6 +80,12 @@ class SvgSprite extends IconSet
 
     public function fetchIcons(): void
     {
+        if (IconFilesystem::isEnabled()) {
+            $this->_fetchFilesystemIcons();
+
+            return;
+        }
+
         $settings = IconPicker::$plugin->getSettings();
         $iconSetsPath = $settings->getIconSetsPath();
 
@@ -101,6 +122,15 @@ class SvgSprite extends IconSet
 
     public function getDiagnosticsSummary(): array
     {
+        if (IconFilesystem::isEnabled()) {
+            $path = (string)IconFilesystem::normalizePath((string)$this->spriteFile);
+
+            return [
+                'Spritesheet Filesystem Path: ' . IconFilesystem::getFsPath($path),
+                'Spritesheet URL: ' . IconPickerHelper::getUrlForPath($path),
+            ];
+        }
+
         $settings = IconPicker::$plugin->getSettings();
         $iconSetsPath = $settings->getIconSetsPath();
 
@@ -145,15 +175,52 @@ class SvgSprite extends IconSet
     // Private Methods
     // =========================================================================
 
+    private function _fetchFilesystemIcons(): void
+    {
+        $spriteFile = IconFilesystem::normalizePath((string)$this->spriteFile);
+
+        if (!$spriteFile) {
+            return;
+        }
+
+        $data = IconFilesystem::read($spriteFile);
+
+        if ($data === null) {
+            return;
+        }
+
+        $iconSetName = str_replace('-sprites', '', pathinfo($spriteFile, PATHINFO_FILENAME));
+        $metadataPath = str_replace('.svg', '-metadata.json', $spriteFile);
+        $files = $this->_parseSprites($data, IconFilesystem::getFsPath($spriteFile));
+
+        foreach ($files as $file) {
+            // Find any metadata alongside the icons
+            $keywords = $this->getMetadata($metadataPath, $file['@id']);
+
+            $this->icons[] = new Icon([
+                'type' => Icon::TYPE_SPRITE,
+                'iconSet' => $iconSetName,
+                'iconSetHandle' => $this->handle,
+                'value' => $file['@id'],
+                'keywords' => $keywords,
+            ]);
+        }
+
+        // Keyed by the path relative to the icon root, which `getSpriteSheets()` turns into a URL
+        $this->spriteSheets[$spriteFile] = $files;
+    }
+
     private function _fetchSvgsFromSprites(string $file): array
+    {
+        return $this->_parseSprites((string)@file_get_contents($file), $file);
+    }
+
+    private function _parseSprites(string $data, string $file): array
     {
         $items = [];
         $previousLibxmlErrors = libxml_use_internal_errors(true);
 
         try {
-            $data = @file_get_contents($file);
-            $error = error_get_last();
-
             $xml = XmlParser::toArray(XmlParser::build($data));
 
             $items = Hash::get($xml, 'svg.defs.symbol');

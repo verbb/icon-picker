@@ -1,10 +1,14 @@
 {% import '_includes/forms' as forms %}
 {% import 'verbb-base/_macros' as macros %}
 
+{% set usesFs = craft.app.plugins.getPlugin('icon-picker').getSettings().usesIconSetsFs() %}
+
 {{ forms.selectField({
     first: true,
     label: 'Sprite File' | t('icon-picker'),
-    instructions: 'Select your SVG sprite file. This is relative to your [Icons Path]({url}) setting.' | t('icon-picker', { url: cpUrl('icon-picker/settings/general') }),
+    instructions: (usesFs
+        ? 'Select your SVG sprite file. This is relative to your [Icons Filesystem]({url}) setting.'
+        : 'Select your SVG sprite file. This is relative to your [Icons Path]({url}) setting.') | t('icon-picker', { url: cpUrl('icon-picker/settings/general') }),
     name: 'spriteFile',
     required: true,
     options: iconSet.getFolderOptions(),

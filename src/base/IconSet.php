@@ -2,6 +2,7 @@
 namespace verbb\iconpicker\base;
 
 use verbb\iconpicker\IconPicker;
+use verbb\iconpicker\helpers\IconFilesystem;
 use verbb\iconpicker\helpers\IconPickerHelper;
 use verbb\iconpicker\models\Icon;
 use verbb\iconpicker\records\IconSet as IconSetRecord;
@@ -25,6 +26,11 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
         $settings = IconPicker::$plugin->getSettings();
         // Resolved settings also cover project config, aliases and environment overrides.
         $source = [FileHelper::normalizePath(App::parseEnv($settings->iconSetsPath)), $settings->getIconSetsUrl()];
+
+        // A separate key for filesystems keeps the local folder's existing caches valid
+        if ($settings->usesIconSetsFs()) {
+            $source = ['fs', $settings->getIconSetsFsHandle(), $settings->getIconSetsSubpath(), $settings->getIconSetsUrl()];
+        }
 
         return 'icon-picker:v6:' . $handle . ':' . hash('sha256', Json::encode($source));
     }
@@ -182,13 +188,17 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
         // CP only needs name + url to fetch the sheet once. The parsed `sprites`
         // map is large and unused by the field UI — keep it opt-in for diagnostics.
         $spriteSheets = [];
-        $iconSetsPath = FileHelper::normalizePath(IconPicker::$plugin->getSettings()->getIconSetsPath());
+        $usesFs = IconFilesystem::isEnabled();
+        // Sheets on a filesystem are keyed by their path relative to the icon root, rather than a local path
+        $iconSetsPath = $usesFs ? '' : FileHelper::normalizePath(IconPicker::$plugin->getSettings()->getIconSetsPath());
 
         foreach ($this->spriteSheets as $spriteSheet => $sprites) {
+            $spriteSheet = (string)$spriteSheet;
+
             $row = [
                 'url' => IconPickerHelper::getUrlForPath($spriteSheet),
                 'name' => pathinfo($spriteSheet, PATHINFO_FILENAME),
-                'path' => ltrim(str_replace($iconSetsPath, '', FileHelper::normalizePath($spriteSheet)), '/\\'),
+                'path' => $usesFs ? ltrim($spriteSheet, '/') : ltrim(str_replace($iconSetsPath, '', FileHelper::normalizePath($spriteSheet)), '/\\'),
             ];
 
             if ($includeSprites) {
@@ -319,13 +329,22 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
             return $this->_metadata[$path];
         }
 
-        $cacheKey = 'icon-picker-metadata: ' . md5($path);
+        $usesFs = IconFilesystem::isEnabled();
+        $cacheKey = 'icon-picker-metadata: ' . md5($usesFs ? IconFilesystem::getCacheKey('metadata:' . $path) : $path);
 
         if ($this->_refreshMetadata) {
             Craft::$app->getCache()->delete($cacheKey);
         }
 
-        return $this->_metadata[$path] = Craft::$app->getCache()->getOrSet($cacheKey, function() use ($path) {
+        return $this->_metadata[$path] = Craft::$app->getCache()->getOrSet($cacheKey, function() use ($path, $usesFs) {
+            // On a filesystem, the path is relative to the icon root. Most folders have no metadata, so check for the
+            // file first rather than logging a failed read.
+            if ($usesFs) {
+                $contents = IconFilesystem::fileExists($path) ? IconFilesystem::read($path) : null;
+
+                return $contents !== null ? Json::decode($contents) : null;
+            }
+
             $filename = basename($path);
             $folderPath = str_replace($filename, '', $path);
 

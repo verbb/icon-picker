@@ -1,10 +1,14 @@
 {% import '_includes/forms' as forms %}
 {% import 'verbb-base/_macros' as macros %}
 
+{% set usesFs = craft.app.plugins.getPlugin('icon-picker').getSettings().usesIconSetsFs() %}
+
 {{ forms.selectField({
     first: true,
     label: 'Font File' | t('icon-picker'),
-    instructions: 'Select a .ttf, .woff, or .otf font file (glyph indexing). Relative to your [Icons Path]({url}) setting. .woff2 alone is not supported for indexing.' | t('icon-picker', { url: cpUrl('icon-picker/settings/general') }),
+    instructions: (usesFs
+        ? 'Select a .ttf, .woff, or .otf font file (glyph indexing). Relative to your [Icons Filesystem]({url}) setting. .woff2 alone is not supported for indexing.'
+        : 'Select a .ttf, .woff, or .otf font file (glyph indexing). Relative to your [Icons Path]({url}) setting. .woff2 alone is not supported for indexing.') | t('icon-picker', { url: cpUrl('icon-picker/settings/general') }),
     name: 'fontFile',
     required: true,
     options: iconSet.getFolderOptions(),

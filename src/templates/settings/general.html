@@ -10,13 +10,45 @@
 {% set pageUrl = 'icon-picker/settings/general' %}
 
 {% block settingsContent %}
+    {% set usesFs = settings.usesIconSetsFs() %}
+
+    {{ forms.fsField({
+        label: 'Icons Filesystem' | t('icon-picker'),
+        instructions: 'Choose a filesystem with public URLs to load icons from, such as Amazon S3. Leave blank to load icons from **Icons Path**.' | t('icon-picker'),
+        id: 'iconSetsFs',
+        name: 'iconSetsFs',
+        includeEnvVars: true,
+        value: settings.iconSetsFs,
+        options: [{ label: 'Local folder' | t('icon-picker'), value: null }] | merge(craft.cp.getFsOptions()),
+        errors: settings.getErrors('iconSetsFs'),
+        warning: macros.configWarning('iconSetsFs', 'icon-picker'),
+        selectizeOptions: {
+            extraPlugins: false,
+            allowEmptyOption: true,
+            placeholder: 'Local folder' | t('icon-picker'),
+        },
+    }) }}
+
+    {{ forms.autosuggestField({
+        label: 'Filesystem Subpath' | t('icon-picker'),
+        instructions: 'The folder within **Icons Filesystem** that contains your icons. Leave blank to use the root of the filesystem.' | t('icon-picker'),
+        id: 'iconSetsSubpath',
+        name: 'iconSetsSubpath',
+        suggestEnvVars: true,
+        value: settings.iconSetsSubpath,
+        errors: settings.getErrors('iconSetsSubpath'),
+        warning: macros.configWarning('iconSetsSubpath', 'icon-picker'),
+    }) }}
+
+    <hr>
+
     {{ forms.textField({
         label: 'Icons URL' | t('icon-picker'),
         instructions: 'Provide the full, or relative URL to your icon files. Also supports aliases.' | t('icon-picker'),
         name: 'iconSetsUrl',
         value: settings.iconSetsUrl,
         errors: settings.getErrors('iconSetsUrl'),
-        required: true,
+        required: not usesFs,
         warning: macros.configWarning('iconSetsUrl', 'icon-picker'),
     }) }}
 
@@ -26,7 +58,7 @@
         name: 'iconSetsPath',
         value: settings.iconSetsPath,
         errors: settings.getErrors('iconSetsPath'),
-        required: true,
+        required: not usesFs,
         warning: macros.configWarning('iconSetsPath', 'icon-picker'),
     }) }}
 

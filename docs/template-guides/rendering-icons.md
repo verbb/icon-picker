@@ -46,11 +46,11 @@ For a local SVG Folder set, you can also use Craft's [`svg()` Twig function](htt
 {% endif %}
 ```
 
-The `path` property and Craft's `svg()` function do not apply to remote SVG sets or SVG Sprites.
+The `path` property and Craft's `svg()` function do not apply to remote SVG sets or SVG Sprites. They also don't apply when icons are loaded from a filesystem with `iconSetsFs`, because those files aren't on the server's disk, so use `inline` instead.
 
 ## SVG Sprites
 
-Load the spritesheet once, ideally immediately after the opening `<body>` tag. The path is relative to `iconSetsPath`:
+Load the spritesheet once, ideally immediately after the opening `<body>` tag. The path is relative to `iconSetsPath`, or the `iconSetsFs` filesystem if you use one:
 
 ```twig
 {{ craft.iconPicker.spritesheet('regular-sprites.svg') }}

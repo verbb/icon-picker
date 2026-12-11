@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Added the **Icons Filesystem** and **Filesystem Subpath** settings (`iconSetsFs` and `iconSetsSubpath`), to load SVG Folder, SVG Sprite and Web Font icon sets from a Craft filesystem, such as Amazon S3 or DigitalOcean Spaces. ([#65](https://github.com/verbb/icon-picker/issues/65))
+
 ## 3.1.11 - 2026-11-30
 
 ### Changed

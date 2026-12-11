@@ -29,7 +29,7 @@ Whether to cache icons. This should **only** be set to `false` for testing purpo
 
 **Type:** `string` · **Default:** `'@webroot/icon-picker/'`
 
-File system path to the base folder for your icons. The default is an `icon-picker` folder in your web root directory. This also accepts environment variables or aliases.
+File system path to the base folder for your icons. The default is an `icon-picker` folder in your web root directory. This also accepts environment variables or aliases. Icon Picker ignores this setting when `iconSetsFs` is set.
 :::
 
 ::: reference
@@ -37,7 +37,23 @@ File system path to the base folder for your icons. The default is an `icon-pick
 
 **Type:** `string` · **Default:** `'@web/icon-picker/'`
 
-The base URL prepended to the path and filename of the icon. The default is an `icon-picker` folder in your web root. This also accepts environment variables or aliases.
+The base URL prepended to the path and filename of the icon. The default is an `icon-picker` folder in your web root. This also accepts environment variables or aliases. Icon Picker ignores this setting when `iconSetsFs` is set, and uses the filesystem's URL instead.
+:::
+
+::: reference
+### `iconSetsFs`
+
+**Type:** `string|null` · **Default:** `null`
+
+The handle of a Craft filesystem to load icons from, such as one using Amazon S3 or DigitalOcean Spaces. The filesystem must have public URLs. Leave this as `null` to load icons from `iconSetsPath`. This also accepts an environment variable.
+:::
+
+::: reference
+### `iconSetsSubpath`
+
+**Type:** `string|null` · **Default:** `null`
+
+The folder within the `iconSetsFs` filesystem that contains your icons, such as `icons`. Leave this as `null` to use the root of the filesystem. This also accepts an environment variable.
 :::
 
 ::: reference

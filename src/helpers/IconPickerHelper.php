@@ -119,6 +119,18 @@ class IconPickerHelper
     }
 
     /**
+     * Reads an SVG from the icon sets filesystem when one is set, or from the icon sets folder on disk.
+     */
+    public static function getSvgContents(string $path): string
+    {
+        if (IconFilesystem::isEnabled()) {
+            return IconFilesystem::readSvg($path);
+        }
+
+        return self::getLocalSvgContents($path);
+    }
+
+    /**
      * Reads an SVG from the icon sets folder on disk. The resolved path must stay inside the configured folder, or the given boundary folder, so template-supplied values can't reach other files.
      */
     public static function getLocalSvgContents(string $path, ?string $boundary = null): string
@@ -163,6 +175,11 @@ class IconPickerHelper
 
     public static function getUrlForPath(string $file): string
     {
+        // Filesystem paths are already relative to the icon root
+        if (IconFilesystem::isEnabled()) {
+            return self::getIconUrl($file);
+        }
+
         $settings = IconPicker::$plugin->getSettings();
         $iconSetsPath = $settings->getIconSetsPath();
 

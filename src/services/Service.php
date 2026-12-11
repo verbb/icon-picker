@@ -2,6 +2,7 @@
 namespace verbb\iconpicker\services;
 
 use verbb\iconpicker\IconPicker;
+use verbb\iconpicker\helpers\IconFilesystem;
 use verbb\iconpicker\queue\jobs\GenerateIconSetCache;
 
 use Craft;
@@ -37,6 +38,9 @@ class Service extends Component
     {
         $settings = IconPicker::$plugin->getSettings();
 
+        // Inline SVGs read from a filesystem are cached separately from the icon set catalogs
+        IconFilesystem::invalidateCaches();
+
         // Clear and regenerate caches
         if (!$iconSets) {
             $iconSets = IconPicker::$plugin->getIconSets()->getAllIconSets();
@@ -62,6 +66,11 @@ class Service extends Component
     {
         // This only needs to be done on a dev-environment. Any other environment should rely on the cache-clear utility.
         if (!App::devMode()) {
+            return;
+        }
+
+        // Checking a remote filesystem on every control panel request would be slow, so changes there need a cache clear
+        if (IconFilesystem::isEnabled()) {
             return;
         }
 

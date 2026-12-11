@@ -4,7 +4,7 @@ SVG Sprites and Web Fonts need a shared asset before a selected icon can render.
 
 ## Load an SVG Spritesheet
 
-Place the spritesheet at the root of `iconSetsPath` and give it a `-sprites.svg` suffix. In your base layout, output it immediately after the opening `<body>` tag:
+Place the spritesheet at the root of `iconSetsPath`, or the `iconSetsFs` filesystem if you use one, and give it a `-sprites.svg` suffix. In your base layout, output it immediately after the opening `<body>` tag:
 
 ```twig
 <body>
@@ -28,7 +28,7 @@ If no symbols render, confirm that the filename passed to `spritesheet()` matche
 
 ## Load a Web Font
 
-Use `fontUrl()` in an `@font-face` rule to resolve a font relative to `iconSetsPath`:
+Use `fontUrl()` in an `@font-face` rule to resolve a font relative to `iconSetsPath`, or the `iconSetsFs` filesystem if you use one:
 
 ```twig
 <style>

@@ -3,6 +3,7 @@ namespace verbb\iconpicker\iconsets;
 
 use verbb\iconpicker\IconPicker;
 use verbb\iconpicker\base\IconSet;
+use verbb\iconpicker\helpers\IconFilesystem;
 use verbb\iconpicker\helpers\IconPickerHelper;
 use verbb\iconpicker\models\Icon;
 
@@ -44,11 +45,25 @@ class WebFont extends IconSet
     public function getFolderOptions(): array
     {
         $options = [];
-        $settings = IconPicker::$plugin->getSettings();
-        $iconSetsPath = $settings->getIconSetsPath();
 
         // Only formats FontLib can glyph-index (TTF / OTF / WOFF). WOFF2 is listed in
         // some kits but cannot be parsed for the catalog — omit it from the picker (#107).
+        if (IconFilesystem::isEnabled()) {
+            $fonts = IconFilesystem::findFiles('', [
+                'only' => ['*.ttf', '*.woff', '*.otf'],
+                'recursive' => false,
+            ]);
+
+            foreach ($fonts as $font) {
+                $options[] = ['label' => '/' . $font, 'value' => basename($font)];
+            }
+
+            return $options;
+        }
+
+        $settings = IconPicker::$plugin->getSettings();
+        $iconSetsPath = $settings->getIconSetsPath();
+
         $fonts = FileHelper::findFiles($iconSetsPath, [
             'only' => ['*.ttf', '*.woff', '*.otf'],
             'recursive' => false,
@@ -76,6 +91,12 @@ class WebFont extends IconSet
         // Guard saved configs that still point at a .woff2 from older docs/UI.
         if (strtolower(pathinfo($this->fontFile, PATHINFO_EXTENSION)) === 'woff2') {
             IconPicker::error('Web Font icon set “' . $this->handle . '” uses a .woff2 file. Glyph indexing requires .ttf, .woff, or .otf — use one of those beside (or instead of) the woff2.');
+
+            return;
+        }
+
+        if (IconFilesystem::isEnabled()) {
+            $this->_fetchFilesystemIcons();
 
             return;
         }
@@ -115,15 +136,24 @@ class WebFont extends IconSet
 
     public function getDiagnosticsSummary(): array
     {
-        $settings = IconPicker::$plugin->getSettings();
-        $iconSetsPath = $settings->getIconSetsPath();
+        if (IconFilesystem::isEnabled()) {
+            $path = (string)IconFilesystem::normalizePath((string)$this->fontFile);
 
-        $fullPath = $iconSetsPath . DIRECTORY_SEPARATOR . $this->fontFile;
+            $lines = [
+                'Font Filesystem Path: ' . IconFilesystem::getFsPath($path),
+                'Font URL: ' . IconPickerHelper::getUrlForPath($path),
+            ];
+        } else {
+            $settings = IconPicker::$plugin->getSettings();
+            $iconSetsPath = $settings->getIconSetsPath();
 
-        $lines = [
-            'Font Path: ' . $fullPath,
-            'Font URL: ' . IconPickerHelper::getUrlForPath($fullPath),
-        ];
+            $fullPath = $iconSetsPath . DIRECTORY_SEPARATOR . $this->fontFile;
+
+            $lines = [
+                'Font Path: ' . $fullPath,
+                'Font URL: ' . IconPickerHelper::getUrlForPath($fullPath),
+            ];
+        }
 
         if ($this->fontFile && strtolower(pathinfo($this->fontFile, PATHINFO_EXTENSION)) === 'woff2') {
             $lines[] = 'Warning: .woff2 cannot be glyph-indexed. Use .ttf, .woff, or .otf for the Web Font icon set.';
@@ -171,7 +201,52 @@ class WebFont extends IconSet
     // Private Methods
     // =========================================================================
 
-    private function _fetchFontGlyphs(string $file): array
+    private function _fetchFilesystemIcons(): void
+    {
+        $fontFile = IconFilesystem::normalizePath((string)$this->fontFile);
+
+        if (!$fontFile) {
+            return;
+        }
+
+        // FontLib can only parse a local file, so index a temporary copy
+        $tempPath = IconFilesystem::downloadToTemp($fontFile);
+
+        if ($tempPath === null) {
+            return;
+        }
+
+        try {
+            $glyphs = $this->_fetchFontGlyphs($tempPath, IconFilesystem::getFsPath($fontFile));
+        } finally {
+            @unlink($tempPath);
+        }
+
+        $fontFilename = pathinfo($fontFile, PATHINFO_FILENAME);
+        $folder = dirname($fontFile);
+        $metadataPath = ($folder !== '.' ? $folder . '/' : '') . $fontFilename . '-metadata.json';
+
+        foreach ($glyphs as $glyph) {
+            // Find any metadata alongside the icons
+            $keywords = $this->getMetadata($metadataPath, $glyph['name']);
+
+            $this->icons[] = new Icon([
+                'type' => Icon::TYPE_GLYPH,
+                'iconSet' => $fontFilename,
+                'iconSetHandle' => $this->handle,
+                'value' => $glyph['name'] . ':' . $glyph['glyphId'],
+                'keywords' => $keywords,
+            ]);
+        }
+
+        $this->fonts[] = [
+            'type' => 'local',
+            'name' => IconPickerHelper::getFontClass($fontFilename),
+            'url' => IconPickerHelper::getUrlForPath($fontFile),
+        ];
+    }
+
+    private function _fetchFontGlyphs(string $file, ?string $label = null): array
     {
         $items = [];
 
@@ -204,7 +279,7 @@ class WebFont extends IconSet
                 }
             }
         } catch (Throwable $e) {
-            IconPicker::error('Error processing icon font ' . $file . ': ' . $e->getMessage());
+            IconPicker::error('Error processing icon font ' . ($label ?? $file) . ': ' . $e->getMessage());
         }
 
         return $items;

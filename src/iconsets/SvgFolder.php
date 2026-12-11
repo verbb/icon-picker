@@ -3,6 +3,7 @@ namespace verbb\iconpicker\iconsets;
 
 use verbb\iconpicker\IconPicker;
 use verbb\iconpicker\base\IconSet;
+use verbb\iconpicker\helpers\IconFilesystem;
 use verbb\iconpicker\helpers\IconPickerHelper;
 use verbb\iconpicker\models\Icon;
 
@@ -44,6 +45,15 @@ class SvgFolder extends IconSet
             ['label' => Craft::t('icon-picker', '/'), 'value' => '[root]'],
         ];
 
+        // Values keep the leading slash the local folder produces, so a set keeps its folder if icons move between them
+        if (IconFilesystem::isEnabled()) {
+            foreach (IconFilesystem::findDirectories() as $directory) {
+                $options[] = ['label' => '/' . $directory, 'value' => '/' . $directory];
+            }
+
+            return $options;
+        }
+
         $settings = IconPicker::$plugin->getSettings();
         $iconSetsPath = $settings->getIconSetsPath();
 
@@ -65,6 +75,12 @@ class SvgFolder extends IconSet
 
     public function fetchIcons(): void
     {
+        if (IconFilesystem::isEnabled()) {
+            $this->_fetchFilesystemIcons();
+
+            return;
+        }
+
         $settings = IconPicker::$plugin->getSettings();
         $iconSetsPath = $settings->getIconSetsPath();
 
@@ -140,5 +156,42 @@ class SvgFolder extends IconSet
         $rules[] = [['recursive', 'groupBySubfolder'], 'boolean'];
 
         return $rules;
+    }
+
+
+    // Private Methods
+    // =========================================================================
+
+    private function _fetchFilesystemIcons(): void
+    {
+        $folder = IconFilesystem::normalizePath($this->folder === '[root]' ? '' : (string)$this->folder);
+
+        if ($folder === null) {
+            return;
+        }
+
+        $files = IconFilesystem::findFiles($folder, [
+            'only' => ['*.svg'],
+            'except' => ['*-sprites.svg', '_*'],
+            'recursive' => $this->recursive,
+        ]);
+
+        $metadataPath = ($folder !== '' ? $folder . '/' : '') . 'metadata.json';
+
+        foreach ($files as $file) {
+            $name = pathinfo($file, PATHINFO_FILENAME);
+
+            // Find any metadata alongside the icons
+            $keywords = $this->getMetadata($metadataPath, $name);
+
+            // Values match those from the local folder, so saved selections still resolve if icons move between them
+            $this->icons[] = new Icon([
+                'type' => Icon::TYPE_SVG,
+                'iconSet' => $this->handle,
+                'iconSetHandle' => $this->handle,
+                'value' => '/' . $file,
+                'keywords' => $keywords,
+            ]);
+        }
     }
 }

@@ -3,6 +3,7 @@ namespace verbb\iconpicker\models;
 
 use verbb\iconpicker\IconPicker;
 use verbb\iconpicker\base\IconSetInterface;
+use verbb\iconpicker\helpers\IconFilesystem;
 use verbb\iconpicker\helpers\IconPickerHelper;
 use verbb\iconpicker\iconsets\SvgSprite;
 
@@ -280,6 +281,11 @@ class Icon extends Model implements \JsonSerializable, \Countable
                 return '';
             }
 
+            // Icons on a filesystem have no local path. `getInline()` reads them from the filesystem instead.
+            if (IconFilesystem::isEnabled()) {
+                return '';
+            }
+
             // Containment: the path must be an SVG inside the configured icon root.
             return IconPickerHelper::getLocalSvgPath((string)$this->value);
         }
@@ -305,6 +311,15 @@ class Icon extends Model implements \JsonSerializable, \Countable
 
             if ($this->value === '' || $this->value === null) {
                 return null;
+            }
+
+            // Reads are limited to SVG files inside the icon root, like the local folder
+            if (IconFilesystem::isEnabled() && !$this->_isAbsoluteUrl($this->value)) {
+                $contents = IconFilesystem::readSvg($this->value);
+
+                if ($contents !== '') {
+                    return Template::raw($contents);
+                }
             }
 
             // Remote SVG sets: URL must come from resolveSvgUrl / getUrl, not a bare value.

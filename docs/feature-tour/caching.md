@@ -18,6 +18,8 @@ If you add files to an SVG folder (or change a spritesheet / font), they may not
 
 In Craft’s dev mode, Icon Picker also checks the modification time of the root `iconSetsPath` folder. Adding or removing an item at that root triggers cache regeneration on a subsequent request. Changes to file contents or nested folders require one of the methods above.
 
+When icons are loaded from a filesystem with `iconSetsFs`, Icon Picker doesn't check for changes, even in dev mode, because doing so would request the filesystem on every control panel page. It also caches the markup of SVGs it reads for inline output for as long as Craft's `cacheDuration` setting. Use one of the methods above after changing files on the filesystem.
+
 ## Troubleshooting
 
 | Symptom | What to try |

@@ -3,6 +3,7 @@ namespace verbb\iconpicker\fields;
 
 use verbb\iconpicker\IconPicker;
 use verbb\iconpicker\helpers\CpInputContext;
+use verbb\iconpicker\helpers\IconFilesystem;
 use verbb\iconpicker\helpers\IconPickerHelper;
 use verbb\iconpicker\helpers\Plugin;
 use verbb\iconpicker\iconsets\FontAwesome;
@@ -90,7 +91,14 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
                 'type' => Type::string(),
                 'description' => 'Returns the raw contents of a local SVG icon.',
                 'resolve' => static function(Icon $icon): ?string {
-                    // GraphQL field selection must never trigger an outbound request.
+                    // GraphQL field selection must never trigger an outbound request. Reading the site's own icon
+                    // sets filesystem is allowed, and is limited to SVG files inside the icon root.
+                    if ($icon->type === Icon::TYPE_SVG && IconFilesystem::isEnabled()) {
+                        $contents = IconFilesystem::readSvg((string)$icon->value);
+
+                        return $contents !== '' ? $contents : null;
+                    }
+
                     $path = $icon->getPath();
 
                     if ($path === '') {
@@ -429,10 +437,11 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
                     foreach ($resources['spriteSheets'] as $spriteSheet) {
                         // Read the sheet from the icon sets folder, rather than over HTTP from a URL that can be derived
                         // from the request host. Neither loader throws, so an unavailable sheet can't abort an element index.
-                        $spriteSheetData = IconPickerHelper::getLocalSvgContents((string)($spriteSheet['path'] ?? ($spriteSheet['name'] ?? '') . '.svg'));
+                        $spriteSheetData = IconPickerHelper::getSvgContents((string)($spriteSheet['path'] ?? ($spriteSheet['name'] ?? '') . '.svg'));
 
-                        // Sheets that aren't in the icon sets folder are still fetched when the URL is fixed
-                        if ($spriteSheetData === '' && IconPickerHelper::hasFixedIconSetsUrl()) {
+                        // Sheets that aren't in the icon sets folder are still fetched when the URL is fixed. A
+                        // filesystem's URL serves the same files that were just read, so it isn't tried again.
+                        if ($spriteSheetData === '' && !IconFilesystem::isEnabled() && IconPickerHelper::hasFixedIconSetsUrl()) {
                             $spriteSheetData = IconPickerHelper::getFileContents($spriteSheet['url']);
                         }
 

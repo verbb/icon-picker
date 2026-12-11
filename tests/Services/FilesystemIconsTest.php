@@ -1,0 +1,234 @@
+<?php
+
+declare(strict_types=1);
+
+use GraphQL\GraphQL;
+use GraphQL\Type\Definition\ObjectType;
+use GraphQL\Type\Schema;
+use craft\fs\Local;
+use craft\helpers\FileHelper;
+use verbb\iconpicker\IconPicker;
+use verbb\iconpicker\base\IconSet;
+use verbb\iconpicker\fields\IconPickerField;
+use verbb\iconpicker\helpers\IconFilesystem;
+use verbb\iconpicker\helpers\IconPickerHelper;
+use verbb\iconpicker\iconsets\SvgFolder;
+use verbb\iconpicker\iconsets\SvgSprite;
+use verbb\iconpicker\iconsets\WebFont;
+use verbb\iconpicker\models\Icon;
+use verbb\iconpicker\variables\IconPickerVariable;
+
+/**
+ * A Local filesystem stands in for remote storage such as S3. It goes through the same Craft filesystem API, and
+ * icons sit outside the local `iconSetsPath`, so any fallback to the local folder would fail these tests.
+ */
+function iconFilesystemFixture(array $files, bool $hasUrls = true): array
+{
+    // Local filesystems list real paths, so the root can't sit behind a symlinked temp folder
+    $root = realpath(sys_get_temp_dir()) . '/icon-fs-' . bin2hex(random_bytes(4));
+
+    foreach ($files as $path => $contents) {
+        FileHelper::writeToFile($root . '/' . $path, $contents);
+    }
+
+    $fs = Craft::$app->getFs()->createFilesystem([
+        'type' => Local::class,
+        'name' => 'Icon storage',
+        'handle' => 'iconStorage' . bin2hex(random_bytes(4)),
+        'hasUrls' => $hasUrls,
+        'url' => 'https://cdn.example.test/storage',
+        'path' => $root,
+    ]);
+
+    expect(Craft::$app->getFs()->saveFilesystem($fs))->toBeTrue();
+
+    $settings = IconPicker::$plugin->getSettings();
+    $previous = [$settings->iconSetsFs, $settings->iconSetsSubpath, $settings->iconSetsPath];
+    $settings->iconSetsFs = $fs->handle;
+    $settings->iconSetsSubpath = 'icons';
+    // An empty local folder proves nothing is read from it
+    $settings->iconSetsPath = sys_get_temp_dir() . '/icon-fs-local-' . bin2hex(random_bytes(4));
+
+    $restore = function() use ($fs, $root, $settings, $previous) {
+        [$settings->iconSetsFs, $settings->iconSetsSubpath, $localPath] = $previous;
+        FileHelper::removeDirectory($settings->iconSetsPath);
+        $settings->iconSetsPath = $localPath;
+        Craft::$app->getFs()->removeFilesystem($fs);
+        FileHelper::removeDirectory($root);
+        IconFilesystem::invalidateCaches();
+    };
+
+    return [$fs, $root, $restore];
+}
+
+it('builds SVG folder catalogs from a filesystem subpath', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture([
+        'icons/brand/arrow.svg' => '<svg id="arrow"/>',
+        'icons/brand/social/x.svg' => '<svg id="x"/>',
+        'icons/brand/_drafts/draft.svg' => '<svg/>',
+        'icons/brand/_skip.svg' => '<svg/>',
+        'icons/brand/notes.txt' => 'not an icon',
+        'icons/brand/metadata.json' => '{"arrow": ["direction", "next"]}',
+        'icons/root.svg' => '<svg/>',
+        'outside.svg' => '<svg/>',
+    ]);
+
+    try {
+        $set = new SvgFolder(['handle' => 'fsFolder', 'folder' => '/brand']);
+        $set->fetchIcons();
+
+        expect(array_column($set->icons, 'value'))->toBe(['/brand/arrow.svg', '/brand/social/x.svg'])
+            ->and($set->icons[0]->keywords)->toBe('direction next')
+            ->and($set->icons[0]->getUrl())->toBe('https://cdn.example.test/storage/icons/brand/arrow.svg')
+            ->and(array_column($set->getFolderOptions(), 'value'))->toBe(['[root]', '/brand', '/brand/_drafts', '/brand/social']);
+
+        $flat = new SvgFolder(['handle' => 'fsFlat', 'folder' => '/brand', 'recursive' => false]);
+        $flat->fetchIcons();
+        expect(array_column($flat->icons, 'value'))->toBe(['/brand/arrow.svg']);
+
+        $rootSet = new SvgFolder(['handle' => 'fsRoot', 'folder' => '[root]']);
+        $rootSet->fetchIcons();
+        expect(array_column($rootSet->icons, 'value'))->toBe(['/brand/arrow.svg', '/root.svg', '/brand/social/x.svg']);
+    } finally {
+        $restore();
+    }
+});
+
+it('renders inline SVGs from the filesystem without leaving the icon root', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture([
+        'icons/arrow.svg' => '<svg id="arrow"/>',
+        'icons/readme.txt' => 'text',
+        'secret.svg' => '<svg id="secret"/>',
+    ]);
+
+    try {
+        $icon = new Icon(['type' => Icon::TYPE_SVG, 'value' => '/arrow.svg']);
+
+        expect($icon->getPath())->toBe('')
+            ->and((string)$icon->getInline())->toBe('<svg id="arrow"/>')
+            ->and((string)(new Icon(['type' => Icon::TYPE_SVG, 'value' => '../secret.svg']))->getInline())->toBe('')
+            ->and((string)(new Icon(['type' => Icon::TYPE_SVG, 'value' => '/readme.txt']))->getInline())->toBe('')
+            ->and(IconFilesystem::readSvg('https://cdn.example.test/storage/icons/arrow.svg'))->toBe('');
+
+        // Inline contents are cached until icon caches are cleared
+        file_put_contents($root . '/icons/arrow.svg', '<svg id="changed"/>');
+        expect((string)$icon->getInline())->toBe('<svg id="arrow"/>');
+
+        IconPicker::$plugin->getService()->clearAndRegenerateCache([]);
+        expect((string)$icon->getInline())->toBe('<svg id="changed"/>');
+
+        $field = new IconPickerField(['name' => 'Filesystem', 'handle' => 'fsGraphql']);
+        $schema = new Schema(['query' => new ObjectType([
+            'name' => 'Query',
+            'fields' => ['icon' => ['type' => $field->getContentGqlType(), 'resolve' => fn() => $icon]],
+        ])]);
+        $result = GraphQL::executeQuery($schema, '{ icon { inline url } }')->toArray();
+
+        expect($result)->not->toHaveKey('errors')
+            ->and($result['data']['icon'])->toBe(['inline' => '<svg id="changed"/>', 'url' => 'https://cdn.example.test/storage/icons/arrow.svg']);
+    } finally {
+        $restore();
+    }
+});
+
+it('loads sprite sheets from the filesystem', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture([
+        'icons/ui-sprites.svg' => '<svg xmlns="http://www.w3.org/2000/svg"><symbol id="one"/><symbol id="two"/></svg>',
+        'icons/ui-sprites-metadata.json' => '{"two": "second"}',
+    ]);
+
+    try {
+        $set = new SvgSprite(['handle' => 'fsSprite', 'spriteFile' => 'ui-sprites.svg']);
+        $set->fetchIcons();
+        $sheets = $set->getSpriteSheets();
+
+        expect(array_column($set->icons, 'value'))->toBe(['one', 'two'])
+            ->and($set->icons[1]->keywords)->toBe('second')
+            ->and($set->getFolderOptions())->toBe([['label' => '/ui-sprites.svg', 'value' => 'ui-sprites.svg']])
+            ->and($sheets[0]['url'])->toBe('https://cdn.example.test/storage/icons/ui-sprites.svg')
+            ->and($sheets[0]['path'])->toBe('ui-sprites.svg')
+            ->and(IconPickerHelper::getSvgContents($sheets[0]['path']))->toContain('<symbol id="one"/>')
+            ->and((string)(new IconPickerVariable())->spritesheet('ui-sprites.svg?v=2'))->toContain('<symbol id="two"/>');
+    } finally {
+        $restore();
+    }
+});
+
+it('indexes web fonts stored on the filesystem', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture([
+        'icons/glyphs.ttf' => file_get_contents(Craft::getAlias('@app/web/assets/cp/dist/fonts/Craft.ttf')),
+    ]);
+
+    try {
+        $set = new WebFont(['handle' => 'fsFont', 'fontFile' => 'glyphs.ttf']);
+        $set->fetchIcons();
+
+        expect($set->icons)->not->toBeEmpty()
+            ->and($set->icons[0]->type)->toBe(Icon::TYPE_GLYPH)
+            ->and($set->fonts[0]['url'])->toBe('https://cdn.example.test/storage/icons/glyphs.ttf')
+            ->and($set->getFolderOptions())->toBe([['label' => '/glyphs.ttf', 'value' => 'glyphs.ttf']])
+            ->and(glob(Craft::$app->getPath()->getTempPath() . '/icon-picker-*.ttf'))->toBe([]);
+    } finally {
+        $restore();
+    }
+});
+
+it('validates the filesystem setting and only requires the local folder without one', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture([], false);
+    $settings = IconPicker::$plugin->getSettings();
+    [$previousUrl, $previousPath] = [$settings->iconSetsUrl, $settings->iconSetsPath];
+
+    try {
+        $settings->iconSetsUrl = '';
+        $settings->iconSetsPath = '';
+
+        expect($settings->validate())->toBeFalse()
+            ->and($settings->getErrors())->toHaveKeys(['iconSetsFs'])
+            ->and($settings->getErrors())->not->toHaveKeys(['iconSetsUrl', 'iconSetsPath']);
+
+        $settings->iconSetsFs = 'missingFilesystem';
+        expect($settings->validate(['iconSetsFs']))->toBeFalse()
+            ->and($settings->getFirstError('iconSetsFs'))->toContain('missingFilesystem');
+
+        $fs->hasUrls = true;
+        expect(Craft::$app->getFs()->saveFilesystem($fs))->toBeTrue();
+        $settings->iconSetsFs = $fs->handle;
+        expect($settings->validate())->toBeTrue();
+
+        $settings->iconSetsFs = '';
+        expect($settings->validate())->toBeFalse()
+            ->and($settings->getErrors())->toHaveKeys(['iconSetsUrl', 'iconSetsPath']);
+    } finally {
+        [$settings->iconSetsUrl, $settings->iconSetsPath] = [$previousUrl, $previousPath];
+        $restore();
+    }
+});
+
+it('never falls back to the local folder when the filesystem is missing', function() {
+    $settings = IconPicker::$plugin->getSettings();
+    $previous = [$settings->iconSetsFs, $settings->iconSetsPath];
+    $local = sys_get_temp_dir() . '/icon-fs-fallback-' . bin2hex(random_bytes(4));
+    FileHelper::writeToFile($local . '/local.svg', '<svg id="local"/>');
+    $settings->iconSetsPath = $local;
+    $settings->iconSetsFs = null;
+
+    try {
+        // Local folders keep their existing cache keys and inline reads
+        $localKey = IconSet::getCacheKey('fallback');
+        $source = [FileHelper::normalizePath($local), $settings->getIconSetsUrl()];
+
+        expect($localKey)->toBe('icon-picker:v6:fallback:' . hash('sha256', craft\helpers\Json::encode($source)))
+            ->and((string)(new Icon(['type' => Icon::TYPE_SVG, 'value' => '/local.svg']))->getInline())->toBe('<svg id="local"/>');
+
+        $settings->iconSetsFs = 'deletedFilesystem';
+        $set = new SvgFolder(['handle' => 'fsMissing', 'folder' => '[root]']);
+        $set->fetchIcons();
+
+        expect($set->icons)->toBe([])
+            ->and((string)(new Icon(['type' => Icon::TYPE_SVG, 'value' => '/local.svg']))->getInline())->toBe('')
+            ->and(IconSet::getCacheKey('fallback'))->not->toBe($localKey);
+    } finally {
+        [$settings->iconSetsFs, $settings->iconSetsPath] = $previous;
+        FileHelper::removeDirectory($local);
+    }
+});
