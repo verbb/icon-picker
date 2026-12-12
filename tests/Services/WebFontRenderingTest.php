@@ -28,7 +28,7 @@ it('uses matching safe font identifiers for ordinary filenames', function(string
         expect($field->getThumbHtml($icon, new \craft\elements\Entry(), 32))->toContain('class="ipui-font ' . $fontName . '"');
         $settings->iconSetsUrl = 'https://example.test/updated-fonts';
         $source->populateResources();
-        expect($source->fonts[0]['url'])->toContain('/updated-fonts/');
+        expect($source->getFonts()[0]['url'])->toContain('/updated-fonts/');
     } finally {
         Craft::$app->getProjectConfig()->saveModifiedConfigData();
         Craft::$app->getProjectConfig()->reset();

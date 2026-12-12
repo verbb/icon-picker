@@ -24,12 +24,14 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
     public static function getCacheKey(string $handle): string
     {
         $settings = IconPicker::$plugin->getSettings();
-        // Resolved settings also cover project config, aliases and environment overrides.
-        $source = [FileHelper::normalizePath(App::parseEnv($settings->iconSetsPath)), $settings->getIconSetsUrl()];
+        // Resolved settings also cover project config, aliases and environment overrides. The URL icons are served from isn't
+        // part of the key, because an automatically detected `@web` differs between web and console requests, and nothing
+        // cached depends on it.
+        $source = [FileHelper::normalizePath(App::parseEnv($settings->iconSetsPath))];
 
         // A separate key for filesystems keeps the local folder's existing caches valid
         if ($settings->usesIconSetsFs()) {
-            $source = ['fs', $settings->getIconSetsFsHandle(), $settings->getIconSetsSubpath(), $settings->getIconSetsUrl()];
+            $source = ['fs', $settings->getIconSetsFsHandle(), $settings->getIconSetsSubpath()];
         }
 
         return 'icon-picker:v7:' . $handle . ':' . hash('sha256', Json::encode($source));
@@ -183,6 +185,14 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
         return null;
     }
 
+    /**
+     * Returns the fonts this icon set needs, with any URLs resolved for the current request.
+     */
+    public function getFonts(): array
+    {
+        return $this->fonts;
+    }
+
     public function getSpriteSheets(bool $includeSprites = false): array
     {
         // CP only needs name + url to fetch the sheet once. The parsed `sprites`
@@ -258,7 +268,7 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
         $this->populateResources();
 
         return [
-            'fonts' => $this->fonts,
+            'fonts' => $this->getFonts(),
             'spriteSheets' => $this->getSpriteSheets(),
             'scripts' => $this->scripts,
         ];

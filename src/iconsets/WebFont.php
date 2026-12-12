@@ -126,12 +126,27 @@ class WebFont extends IconSet
                 ]);
             }
 
+            // Cache the font's path, not its URL, which can depend on the request
             $this->fonts[] = [
                 'type' => 'local',
                 'name' => IconPickerHelper::getFontClass($fontFilename),
-                'url' => IconPickerHelper::getUrlForPath($file),
+                'path' => basename($file),
             ];
         }
+    }
+
+    public function getFonts(): array
+    {
+        $root = IconFilesystem::isEnabled() ? '' : IconPicker::$plugin->getSettings()->getIconSetsPath() . DIRECTORY_SEPARATOR;
+
+        return array_map(function(array $font) use ($root) {
+            if (isset($font['path'])) {
+                $font['url'] = IconPickerHelper::getUrlForPath($root . $font['path']);
+                unset($font['path']);
+            }
+
+            return $font;
+        }, $this->fonts);
     }
 
     public function getDiagnosticsSummary(): array
@@ -242,7 +257,7 @@ class WebFont extends IconSet
         $this->fonts[] = [
             'type' => 'local',
             'name' => IconPickerHelper::getFontClass($fontFilename),
-            'url' => IconPickerHelper::getUrlForPath($fontFile),
+            'path' => $fontFile,
         ];
     }
 

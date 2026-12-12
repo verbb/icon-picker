@@ -137,7 +137,7 @@ class IconsController extends Controller
                 $iconSet->populateResources();
             }
 
-            $json['fonts'] = array_merge($json['fonts'], $iconSet->fonts);
+            $json['fonts'] = array_merge($json['fonts'], $iconSet->getFonts());
             $json['spriteSheets'] = array_merge($json['spriteSheets'], $iconSet->getSpriteSheets());
             $json['scripts'] = array_merge($json['scripts'], $iconSet->scripts);
             $json['cssAttribute'] = $iconSet->cssAttribute;

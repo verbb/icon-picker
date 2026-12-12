@@ -179,7 +179,7 @@ it('indexes web fonts stored on the filesystem', function() {
 
         expect($set->icons)->not->toBeEmpty()
             ->and($set->icons[0]->type)->toBe(Icon::TYPE_GLYPH)
-            ->and($set->fonts[0]['url'])->toBe('https://cdn.example.test/storage/icons/glyphs.ttf')
+            ->and($set->getFonts()[0]['url'])->toBe('https://cdn.example.test/storage/icons/glyphs.ttf')
             ->and($set->getFolderOptions())->toBe([['label' => '/glyphs.ttf', 'value' => 'glyphs.ttf']])
             ->and(glob(Craft::$app->getPath()->getTempPath() . '/icon-picker-*.ttf'))->toBe([]);
     } finally {
@@ -229,7 +229,7 @@ it('never falls back to the local folder when the filesystem is missing', functi
     try {
         // Local folders keep their existing cache keys and inline reads
         $localKey = IconSet::getCacheKey('fallback');
-        $source = [FileHelper::normalizePath($local), $settings->getIconSetsUrl()];
+        $source = [FileHelper::normalizePath($local)];
 
         expect($localKey)->toBe('icon-picker:v7:fallback:' . hash('sha256', craft\helpers\Json::encode($source)))
             ->and((string)(new Icon(['type' => Icon::TYPE_SVG, 'value' => '/local.svg']))->getInline())->toBe('<svg id="local"/>');
