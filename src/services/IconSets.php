@@ -52,6 +52,7 @@ class IconSets extends Component
     private ?MemoizableArray $_iconSets = null;
     private ?array $_iconSetsByType = null;
     private ?array $_preloadedIconSets = null;
+    private array $_preloadedResources = [];
 
 
     // Public Methods
@@ -147,6 +148,16 @@ class IconSets extends Component
         $this->_preloadedIconSets[$key] = $value;
     }
 
+    public function getPreloadedResources(string $key): ?array
+    {
+        return $this->_preloadedResources[$key] ?? null;
+    }
+
+    public function setPreloadedResources(string $key, array $resources): void
+    {
+        $this->_preloadedResources[$key] = $resources;
+    }
+
     public function createIconSetConfig(IconSetInterface $iconSet): array
     {
         return [
@@ -239,6 +250,7 @@ class IconSets extends Component
             $transaction->commit();
         } catch (Throwable $e) {
             $transaction->rollBack();
+
             throw $e;
         }
 
@@ -364,6 +376,7 @@ class IconSets extends Component
             $transaction->commit();
         } catch (Throwable $e) {
             $transaction->rollBack();
+
             throw $e;
         }
 
@@ -389,7 +402,7 @@ class IconSets extends Component
         }
 
         $key = IconSet::getCacheKey($handle);
-        unset($this->_preloadedIconSets[$key]);
+        unset($this->_preloadedIconSets[$key], $this->_preloadedResources[$key]);
         Craft::$app->getCache()->delete($key);
     }
 

@@ -241,13 +241,28 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
         }
 
         if ($fromCache && $settings->enableCache) {
-            if ($cachedData = Craft::$app->getCache()->get($cacheKey)) {
+            // Element indexes ask for resources once per element, so decode the cached catalog once per request
+            $iconSets = IconPicker::$plugin->getIconSets();
+            $resources = $iconSets->getPreloadedResources($cacheKey);
+
+            if ($resources === null && ($cachedData = Craft::$app->getCache()->get($cacheKey))) {
                 $data = Json::decode($cachedData);
 
-                $this->fonts = $data['fonts'] ?? [];
-                $this->spriteSheets = $data['spriteSheets'] ?? [];
-                $this->scripts = $data['scripts'] ?? [];
-                $this->cssAttribute = $data['cssAttribute'] ?? 'class';
+                $resources = [
+                    'fonts' => $data['fonts'] ?? [],
+                    'spriteSheets' => $data['spriteSheets'] ?? [],
+                    'scripts' => $data['scripts'] ?? [],
+                    'cssAttribute' => $data['cssAttribute'] ?? 'class',
+                ];
+
+                $iconSets->setPreloadedResources($cacheKey, $resources);
+            }
+
+            if ($resources !== null) {
+                $this->fonts = $resources['fonts'];
+                $this->spriteSheets = $resources['spriteSheets'];
+                $this->scripts = $resources['scripts'];
+                $this->cssAttribute = $resources['cssAttribute'];
                 // Intentionally leave `icons` empty — callers only need resources.
 
                 return;
