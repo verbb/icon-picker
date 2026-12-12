@@ -118,7 +118,7 @@ Place the `-metadata.json` file beside the Web Font at the root of your icons fo
 
 Many remote sets expose **variants** (for example Outline and Solid on Heroicons, or weight styles on Phosphor). Leave **All** selected, or narrow the catalogue to the styles editors should pick from.
 
-Built-in sets that load icons from npm or a CDN pin a **Package version** in the plugin. The icon-name catalogue is generated for that package release. Leave the Icon Set's **Package version** blank to use the compatible plugin default.
+Built-in sets that load icons from npm or a CDN pin a **Package version** in the plugin. The icon-name catalogue is generated for that package release. Leave the Icon Set's **Package version** blank to use the compatible plugin default. The css.gg set always loads its legacy stylesheet for the `gg-*` icon classes.
 
 :::warning
 If you override the package version, CDN URLs may point at a different release than the bundled catalogue. Some icon names may be missing or broken until the configured package and catalogue match.

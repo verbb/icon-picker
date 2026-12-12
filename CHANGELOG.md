@@ -22,6 +22,9 @@
 - Fixed control panel pages loading every icon in large CSS icon sets, such as Material Design Icons, to show a saved icon.
 - Fixed outputting an icon from a large remote SVG icon set, such as Tabler or Lucide, loading the whole icon set on every request.
 
+### Removed
+- Removed the **Package version** setting from css.gg icon sets, which had no effect.
+
 ## 3.2.0 - 2026-12-11
 
 ### Added

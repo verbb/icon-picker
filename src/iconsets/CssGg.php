@@ -16,6 +16,16 @@ class CssGg extends RemoteCssIconSet
     }
 
 
+    // Public Methods
+    // =========================================================================
+
+    public function getSettingsHtml(): ?string
+    {
+        // The legacy stylesheet has a fixed URL, so this set has no package version to choose.
+        return $this->getVariantSettingsHtml();
+    }
+
+
     // Protected Methods
     // =========================================================================
 
