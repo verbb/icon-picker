@@ -98,9 +98,11 @@ it('keeps catalog results when an earlier resource preload finishes afterwards',
 it('searches an icon name as well as its additional metadata keywords', () => {
     const { picker } = mount();
     const state = picker as unknown as { icons: unknown[]; search: string; readonly iconsFiltered: unknown[] };
-    const icon = { type: 'css', value: 'bi bi-alarm', label: 'Alarm', keywords: 'time wake' };
+    const icon = { type: 'svg', value: '/alarm-clock.svg', label: 'alarm-clock', keywords: 'time wake' };
     state.icons = [icon];
-    state.search = 'ALARM';
+    state.search = 'ALARM CLOCK';
+    expect(state.iconsFiltered).toEqual([icon]);
+    state.search = 'alarm-clock';
     expect(state.iconsFiltered).toEqual([icon]);
     state.search = 'wake';
     expect(state.iconsFiltered).toEqual([icon]);

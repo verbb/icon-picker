@@ -20,6 +20,7 @@
 - Fixed icon, font and sprite sheet URLs pointing at the wrong place when **Icons URL** is a relative URL.
 - Fixed SVG, Web Font and SVG Sprite icons not loading when their file name contains `#` or `?`.
 - Fixed SVG icons with consecutive dots in their file or folder name, such as `more...svg`, being cleared when an entry was saved.
+- Fixed searching for an icon by its displayed name returning no matches when its file name has a separator, such as `arrow-left.svg`.
 - Fixed element index and read-only previews ignoring a custom icon set’s `cssAttribute`.
 - Fixed element indexes reading the icon catalog again for every row that shows an Icon Picker field.
 - Fixed control panel pages loading every icon in large CSS icon sets, such as Material Design Icons, to show a saved icon.

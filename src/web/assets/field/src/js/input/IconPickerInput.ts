@@ -81,6 +81,7 @@ export class IconPickerInput {
     private showSetHeadings = false;
     private rows: IconRow[] = [];
     private rowPositions = indexIconRows([]);
+    private readonly searchText = new WeakMap<IconItem, string>();
     private filteredCache: { source: IconItem[]; query: string; items: IconItem[] } | null = null;
     private rowSource: IconItem[] | null = null;
     private search = '';
@@ -555,7 +556,15 @@ export class IconPickerInput {
             this.filteredCache = {
                 source: this.icons,
                 query,
-                items: this.icons.filter((icon) => `${icon.label || ''} ${icon.keywords || ''}`.toLowerCase().includes(query)),
+                items: this.icons.filter((icon) => {
+                    let text = this.searchText.get(icon);
+                    if (text === undefined) {
+                        const displayedName = humanizeLabel(icon.label || icon.value);
+                        text = `${icon.label || ''} ${icon.keywords || ''} ${displayedName}`.toLowerCase();
+                        this.searchText.set(icon, text);
+                    }
+                    return text.includes(query);
+                }),
             };
         }
         return this.filteredCache.items;
