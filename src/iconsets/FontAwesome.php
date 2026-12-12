@@ -233,9 +233,36 @@ class FontAwesome extends IconSet
                     'value' => "{$kit['token']}:{$kit['version']}:{$kit['licenseSelected']}",
                 ];
             }
+
+            // Keep saved kits the API didn't list, such as when it can't be reached, so saving the set doesn't drop them
+            $listed = array_map(fn($option) => explode(':', $option['value'])[0], $options);
+
+            foreach ($this->kits as $kit) {
+                if (!in_array(explode(':', $kit)[0], $listed, true)) {
+                    $options[] = [
+                        'label' => Craft::t('icon-picker', '{name} (Unavailable)', ['name' => $kit]),
+                        'value' => $kit,
+                    ];
+                }
+            }
         }
 
         return $options;
+    }
+
+    /**
+     * Returns the saved kits as values of the given options. A kit whose version or licence has changed since it was
+     * saved is matched by its token, so it stays selected.
+     */
+    public function getSelectedKitValues(array $options): array
+    {
+        $values = [];
+
+        foreach ($options as $option) {
+            $values[explode(':', $option['value'])[0]] ??= $option['value'];
+        }
+
+        return array_values(array_unique(array_map(fn($kit) => $values[explode(':', $kit)[0]] ?? $kit, $this->kits)));
     }
 
     public function getKits(): array

@@ -41,7 +41,7 @@
             instructions: 'Select the kits you would like included in this icon set.' | t('icon-picker'),
             name: 'kits',
             options: kitOptions,
-            values: iconSet.kits ?? '',
+            values: iconSet.getSelectedKitValues(kitOptions),
             warning: macros.configWarning('kits', 'icon-picker'),
             errors: iconSet.getErrors('kits'),
         }) }}
