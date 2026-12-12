@@ -154,6 +154,20 @@ it('loads sprite sheets from the filesystem', function() {
     }
 });
 
+it('encodes filesystem file names that contain URL delimiters', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture(['icons/lang/c#.svg' => '<svg id="c-sharp"/>']);
+
+    try {
+        $icon = new Icon(['type' => Icon::TYPE_SVG, 'value' => '/lang/c#.svg']);
+
+        expect($icon->getUrl())->toBe('https://cdn.example.test/storage/icons/lang/c%23.svg')
+            ->and(IconPickerHelper::getUrlForPath('c#-sprites.svg'))->toBe('https://cdn.example.test/storage/icons/c%23-sprites.svg')
+            ->and((string)$icon->getInline())->toBe('<svg id="c-sharp"/>');
+    } finally {
+        $restore();
+    }
+});
+
 it('indexes web fonts stored on the filesystem', function() {
     [$fs, $root, $restore] = iconFilesystemFixture([
         'icons/glyphs.ttf' => file_get_contents(Craft::getAlias('@app/web/assets/cp/dist/fonts/Craft.ttf')),
@@ -217,7 +231,7 @@ it('never falls back to the local folder when the filesystem is missing', functi
         $localKey = IconSet::getCacheKey('fallback');
         $source = [FileHelper::normalizePath($local), $settings->getIconSetsUrl()];
 
-        expect($localKey)->toBe('icon-picker:v6:fallback:' . hash('sha256', craft\helpers\Json::encode($source)))
+        expect($localKey)->toBe('icon-picker:v7:fallback:' . hash('sha256', craft\helpers\Json::encode($source)))
             ->and((string)(new Icon(['type' => Icon::TYPE_SVG, 'value' => '/local.svg']))->getInline())->toBe('<svg id="local"/>');
 
         $settings->iconSetsFs = 'deletedFilesystem';

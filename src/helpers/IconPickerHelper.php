@@ -185,7 +185,7 @@ class IconPickerHelper
     {
         // Filesystem paths are already relative to the icon root
         if (IconFilesystem::isEnabled()) {
-            return self::getIconUrl($file);
+            return self::getIconUrl(self::encodeFilePath($file));
         }
 
         $settings = IconPicker::$plugin->getSettings();
@@ -195,6 +195,17 @@ class IconPickerHelper
         $relativeFilePath = str_replace($iconSetsPath, '', $file);
 
         // Get the resulting URL
-        return self::getIconUrl($relativeFilePath);
+        return self::getIconUrl(self::encodeFilePath($relativeFilePath));
+    }
+
+    /**
+     * Encodes each segment of a file path for use in a URL, so characters such as `#` and `?` in file names aren't read as
+     * a fragment or query string.
+     */
+    public static function encodeFilePath(string $path): string
+    {
+        $segments = explode('/', str_replace('\\', '/', $path));
+
+        return implode('/', array_map('rawurlencode', $segments));
     }
 }

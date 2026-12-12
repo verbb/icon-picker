@@ -32,7 +32,7 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
             $source = ['fs', $settings->getIconSetsFsHandle(), $settings->getIconSetsSubpath(), $settings->getIconSetsUrl()];
         }
 
-        return 'icon-picker:v6:' . $handle . ':' . hash('sha256', Json::encode($source));
+        return 'icon-picker:v7:' . $handle . ':' . hash('sha256', Json::encode($source));
     }
 
 

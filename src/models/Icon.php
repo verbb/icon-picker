@@ -270,7 +270,8 @@ class Icon extends Model implements \JsonSerializable, \Countable
             return null;
         }
 
-        return IconPickerHelper::getIconUrl($this->value);
+        // The value is a file path, so its file name can't carry a query string or fragment
+        return IconPickerHelper::getIconUrl(IconPickerHelper::encodeFilePath($this->value));
     }
 
     public function getPath(): string
