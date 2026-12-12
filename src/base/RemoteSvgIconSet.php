@@ -20,6 +20,7 @@ abstract class RemoteSvgIconSet extends IconSet
     public ?array $variants = ['*'];
 
     private ?array $_catalogLookup = null;
+    private ?array $_iconLookup = null;
 
 
     // Public Methods
@@ -43,6 +44,7 @@ abstract class RemoteSvgIconSet extends IconSet
     public function fetchIcons(): void
     {
         $this->_catalogLookup = null;
+        $this->_iconLookup = null;
         $icons = [];
         $catalogMap = $this->catalogMap();
         $selected = [];
@@ -50,6 +52,7 @@ abstract class RemoteSvgIconSet extends IconSet
         foreach ($this->variants ?? ['*'] as $variant) {
             if ($variant === '*') {
                 $selected = $catalogMap;
+
                 break;
             }
 
@@ -97,12 +100,12 @@ abstract class RemoteSvgIconSet extends IconSet
 
     public function resolveSvgUrl(Icon $icon): ?string
     {
-        $this->populateIcons();
-
         $variant = $icon->iconSet ?: $this->defaultVariant();
         $key = $variant . "\0" . ($icon->value ?? '');
 
-        if (!isset($this->_getCatalogLookup()[$key])) {
+        // Loading the set's icons rebuilds every icon model, which is slow for large sets such as Tabler. The bundled
+        // catalog covers the built-in sets, so only load them for icons it doesn't list, which custom sets may add.
+        if (!isset($this->_getCatalogLookup()[$key]) && !isset($this->_getIconLookup()[$key])) {
             return null;
         }
 
@@ -165,16 +168,31 @@ abstract class RemoteSvgIconSet extends IconSet
             }
         }
 
+        return $this->_catalogLookup;
+    }
+
+    /**
+     * Index of the set's own icons, for sets whose `fetchIcons()` adds icons the bundled catalog doesn't list.
+     */
+    private function _getIconLookup(): array
+    {
+        if ($this->_iconLookup !== null) {
+            return $this->_iconLookup;
+        }
+
+        $this->populateIcons();
+        $this->_iconLookup = [];
+
         foreach ($this->icons as $icon) {
             if (!$icon instanceof Icon || $icon->value === null) {
                 continue;
             }
 
             $variant = $icon->iconSet ?: $this->defaultVariant();
-            $this->_catalogLookup[$variant . "\0" . $icon->value] = true;
+            $this->_iconLookup[$variant . "\0" . $icon->value] = true;
         }
 
-        return $this->_catalogLookup;
+        return $this->_iconLookup;
     }
 
 }

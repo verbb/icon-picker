@@ -9,6 +9,7 @@
 - Fixed SVG, Web Font and SVG Sprite icons not loading when their file name contains `#` or `?`.
 - Fixed SVG icons with consecutive dots in their file or folder name, such as `more...svg`, being cleared when an entry was saved.
 - Fixed element indexes reading the icon catalog again for every row that shows an Icon Picker field.
+- Fixed outputting an icon from a large remote SVG icon set, such as Tabler or Lucide, loading the whole icon set on every request.
 
 ## 3.2.0 - 2026-12-11
 
