@@ -69,12 +69,21 @@ const startObserver = (): void => {
 
                 // Slideouts and nested field layouts remove whole subtrees. Release
                 // window listeners and ignore pending requests owned by those inputs.
+                // Some editors, such as Vizy, move a block's field DOM out and back in a
+                // later microtask, so only destroy inputs still detached a task later.
+                // Keeping the instance keeps a choice made since the page loaded.
                 const roots = [node, ...node.querySelectorAll<HTMLElement>(INPUT_SELECTOR)];
-                for (const root of roots) {
-                    mountedInputs.get(root)?.destroy();
-                    mountedInputs.delete(root);
-                    queuedInputs.delete(root);
-                }
+                setTimeout(() => {
+                    for (const root of roots) {
+                        if (root.isConnected) {
+                            continue;
+                        }
+
+                        mountedInputs.get(root)?.destroy();
+                        mountedInputs.delete(root);
+                        queuedInputs.delete(root);
+                    }
+                }, 0);
             });
         });
     });

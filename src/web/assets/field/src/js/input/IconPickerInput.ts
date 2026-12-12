@@ -414,6 +414,7 @@ export class IconPickerInput {
     private select(icon: IconItem): void {
         this.selected = { ...icon };
         this.syncHiddenInputs();
+        this.syncValueAttribute();
         this.setOpen(false);
         this.syncChrome();
         this.searchInput.focus();
@@ -422,6 +423,7 @@ export class IconPickerInput {
     private clear(): void {
         this.selected = {};
         this.syncHiddenInputs();
+        this.syncValueAttribute();
         this.syncChrome();
         this.searchInput.focus();
     }
@@ -441,6 +443,16 @@ export class IconPickerInput {
                 input.value = next;
             }
         }
+    }
+
+    /**
+     * Keeps the root's `data-value` in step with the selection. Some editors, such as Vizy and Hyper, rebuild a field
+     * from its HTML when blocks move, and a picker mounted from that HTML must start from the current choice.
+     */
+    private syncValueAttribute(): void {
+        const { browsePath: _browsePath, browseGroup: _browseGroup, ...value } = this.selected as IconValue & { browsePath?: unknown; browseGroup?: unknown };
+
+        this.root.setAttribute('data-value', JSON.stringify(value));
     }
 
     private syncChrome(): void {

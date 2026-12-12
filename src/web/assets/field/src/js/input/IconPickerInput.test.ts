@@ -234,3 +234,25 @@ it('keeps the no-match message for searches of a populated catalog', () => {
     expect(root.querySelector('.ipui-icons-status pk-state-panel')).toBeNull();
     picker.destroy();
 });
+
+it('keeps data-value in step with the selection, so a picker mounted from copied HTML starts from it', () => {
+    const { root, picker } = mount({ type: 'svg', value: '/brand/a.svg', url: '/icons/brand/a.svg' });
+    const state = picker as unknown as { select(icon: unknown): void; clear(): void };
+    state.select({ value: '/brand/b.svg', type: 'svg', url: '/icons/brand/b.svg', browsePath: 'brand', browseGroup: { id: 'set', label: 'Brand', path: 'brand' } });
+
+    // Vizy and Hyper rebuild a moved field from its HTML, which creates a new root and a new picker
+    const copy = document.createElement('div');
+    copy.innerHTML = root.outerHTML;
+    const copiedRoot = copy.firstElementChild as HTMLElement;
+    document.body.append(copiedRoot);
+    const remounted = new IconPickerInput(copiedRoot);
+    remounted.init();
+
+    expect(copiedRoot.querySelector<HTMLInputElement>('input[data-icon-picker-key="value"]')?.value).toBe('/brand/b.svg');
+    expect(JSON.parse(copiedRoot.getAttribute('data-value')!)).toEqual({ value: '/brand/b.svg', type: 'svg', url: '/icons/brand/b.svg' });
+
+    state.clear();
+    expect(JSON.parse(root.getAttribute('data-value')!)).toEqual({});
+    picker.destroy();
+    remounted.destroy();
+});
