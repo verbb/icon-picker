@@ -605,7 +605,9 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
             if (str_starts_with(ltrim($display), '<svg') && $value->iconSetHandle) {
                 $iconHtml = $display;
             } else {
-                $iconHtml = '<span class="' . Html::encode($display) . '"></span>';
+                // Icon sets can keep the value in another attribute, as the field input does
+                $attribute = $value->getSourceIconSet()?->cssAttribute ?? 'class';
+                $iconHtml = Html::tag('span', '', [$attribute => $display]);
             }
 
             return Html::tag('div', $iconHtml, ['class' => 'cp-icon']);
