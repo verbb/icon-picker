@@ -169,3 +169,29 @@ it('keeps a held Escape from closing the modal after it closes the picker', () =
     escapes.stop();
     plugin.stop();
 });
+
+it('marks existing inline image icons before Redactor prepares its image figures', () => {
+    let plugin: any;
+    new Function('Redactor', 'document', 'Craft', source)({
+        add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; },
+    }, document, { t: (_category: string, value: string) => value });
+    let html = '<p>Left <span class="icon-picker-redactor-icon"><img src="/badge.svg"></span> right</p><img src="/ordinary.jpg">';
+    let rebuilds = 0;
+    const app = {
+        source: {
+            getStartedContent: () => html,
+            getElement: () => ({ val: (value: string) => { html = value; } }),
+            rebuildStartedContent: () => { rebuilds++; },
+        },
+        cleaner: { addConvertRules() {}, addUnconvertRules() {} },
+        toolbar: { addButton() {} },
+    };
+    plugin.init(app);
+    plugin.onstart();
+    plugin.onstart();
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    expect(rebuilds).toBe(1);
+    expect(template.content.querySelector('p > span.non-editable > img')?.getAttribute('src')).toBe('/badge.svg');
+    expect(template.content.querySelector('img[src="/ordinary.jpg"]')?.closest('.non-editable')).toBeNull();
+});

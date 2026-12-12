@@ -9,6 +9,22 @@
             this.spriteNamespaces = {};
         },
 
+        onstart: function() {
+            // Protect existing inline images before Redactor converts ordinary images to figure blocks.
+            var source = this.app.source;
+            var html = source.getStartedContent();
+            if (html.includes('icon-picker-redactor-icon')) {
+                var template = document.createElement('template');
+                template.innerHTML = html;
+                var images = template.content.querySelectorAll('span.icon-picker-redactor-icon:not(.non-editable) > img');
+                if (images.length) {
+                    images.forEach(function(image) { image.parentElement.classList.add('non-editable'); });
+                    source.getElement().val(template.innerHTML);
+                    source.rebuildStartedContent();
+                }
+            }
+        },
+
         start: function() {
             this.stopped = false;
             this.app.cleaner.addConvertRules('icon-picker-sprites', function($wrapper) {
@@ -167,6 +183,9 @@
                     this.app.selection.restore();
 
                     var node = $('<span class="icon-picker-redactor-icon" />').html(iconHtml, false);
+                    if (node.find('img').length) {
+                        node.addClass('non-editable');
+                    }
                     this.app.insertion.insertNode(node);
                     // Serialize public symbol IDs before an immediately following form save.
                     this.app.broadcast('hardsync');
