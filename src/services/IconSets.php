@@ -53,6 +53,7 @@ class IconSets extends Component
     private ?array $_iconSetsByType = null;
     private ?array $_preloadedIconSets = null;
     private array $_preloadedResources = [];
+    private array $_catalogIndexes = [];
 
 
     // Public Methods
@@ -146,6 +147,7 @@ class IconSets extends Component
     public function setPreloadedIconSet(string $key, IconSet $value): void
     {
         $this->_preloadedIconSets[$key] = $value;
+        unset($this->_catalogIndexes[$key]);
     }
 
     public function getPreloadedResources(string $key): ?array
@@ -156,6 +158,34 @@ class IconSets extends Component
     public function setPreloadedResources(string $key, array $resources): void
     {
         $this->_preloadedResources[$key] = $resources;
+    }
+
+    /**
+     * Returns an icon set's catalog as type and value → the variants or sprite sheets that have it, or null when the
+     * catalog can't be loaded. Built once per request, because every field layout gets its own copy of a field.
+     */
+    public function getCatalogIndex(IconSet $iconSet): ?array
+    {
+        $key = IconSet::getCacheKey((string)$iconSet->handle);
+
+        if (!array_key_exists($key, $this->_catalogIndexes)) {
+            try {
+                $iconSet->populateIcons();
+                $index = [];
+
+                foreach ($iconSet->icons as $icon) {
+                    $index[$icon->type . "\0" . $icon->value][] = $icon->iconSet;
+                }
+            } catch (Throwable $e) {
+                // Remember the failure, so a page of icons doesn't ask a failing provider again for each one
+                IconPicker::error('Unable to load the catalog for the “' . $iconSet->handle . '” icon set: ' . $e->getMessage());
+                $index = null;
+            }
+
+            $this->_catalogIndexes[$key] = $index;
+        }
+
+        return $this->_catalogIndexes[$key];
     }
 
     public function createIconSetConfig(IconSetInterface $iconSet): array
@@ -402,7 +432,7 @@ class IconSets extends Component
         }
 
         $key = IconSet::getCacheKey($handle);
-        unset($this->_preloadedIconSets[$key], $this->_preloadedResources[$key]);
+        unset($this->_preloadedIconSets[$key], $this->_preloadedResources[$key], $this->_catalogIndexes[$key]);
         Craft::$app->getCache()->delete($key);
     }
 

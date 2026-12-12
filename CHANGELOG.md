@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- Fixed SVG Sprite and Feather icons selected in Craft 4 or Icon Picker 3.0.0 showing a blank preview in the control panel.
 - Fixed element indexes and entry pages failing on older Craft 5 releases when an Icon Picker SVG icon could no longer be found.
 - Fixed icon catalogs regenerated from the command line, or changed through project config applied from the command line, not refreshing the icons shown in the control panel.
 - Fixed icon, font and sprite sheet URLs pointing at the wrong place when **Icons URL** is a relative URL.

@@ -251,7 +251,14 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
             $value['value'] = '';
         }
 
-        return new Icon($value);
+        $icon = new Icon($value);
+
+        // Front-end output only uses the stored value, so spare site requests the cost of loading catalogs
+        if ($icon->value && $icon->type !== Icon::TYPE_SVG && !$icon->iconSetUid && !$icon->iconSetHandle && !Craft::$app->getRequest()->getIsSiteRequest()) {
+            $this->_linkLegacyIcon($icon);
+        }
+
+        return $icon;
     }
 
     public function serializeValue(mixed $value, ElementInterface $element = null): mixed
@@ -414,6 +421,48 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
         }
 
         return true;
+    }
+
+    /**
+     * Selections saved before 3.0.1 don't record their icon set, which sprite, font and CSS previews need. Link one to
+     * the field's icon set whose catalog has it, when exactly one does. Saving the element then stores the link.
+     */
+    private function _linkLegacyIcon(Icon $icon): void
+    {
+        $iconSetsService = IconPicker::$plugin->getIconSets();
+
+        // "All" means the enabled sets, as in getIconSetsForField(). Selected sets count even when disabled, since saved
+        // values can predate disabling.
+        if ($this->iconSets === '*') {
+            $iconSets = $iconSetsService->getAllEnabledIconSets();
+        } else {
+            $selected = is_array($this->iconSets) ? $this->iconSets : [];
+            $iconSets = array_filter($iconSetsService->getAllIconSets(), fn($iconSet) => in_array($iconSet->uid, $selected, true));
+        }
+
+        $key = $icon->type . "\0" . $icon->value;
+        $matches = [];
+
+        foreach ($iconSets as $iconSet) {
+            $index = $iconSetsService->getCatalogIndex($iconSet);
+
+            // A match can't be known to be the only one while a catalog is unavailable
+            if ($index === null) {
+                return;
+            }
+
+            // A stored variant or sprite sheet name must still agree with the catalog's
+            $variants = $index[$key] ?? null;
+
+            if ($variants !== null && (!$icon->iconSet || in_array($icon->iconSet, $variants, true))) {
+                $matches[] = $iconSet;
+            }
+        }
+
+        if (count($matches) === 1) {
+            $icon->iconSetUid = $matches[0]->uid;
+            $icon->iconSetHandle = $matches[0]->handle;
+        }
     }
 
     private function _renderIcon(mixed $value, string $cacheCategory): string
