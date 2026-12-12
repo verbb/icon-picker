@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed element indexes and entry pages failing on older Craft 5 releases when an Icon Picker SVG icon could no longer be found.
+
 ## 3.2.0 - 2026-12-11
 
 ### Added

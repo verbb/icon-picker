@@ -515,7 +515,9 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
                 return Html::tag('div', $iconHtml, ['class' => 'cp-icon']);
             }
 
-            $iconHtml = Cp::iconSvg($value->displayValue);
+            // Older Craft 5 releases don't accept null here, which an icon whose file or set is gone returns
+            $svg = (string)$value->displayValue;
+            $iconHtml = $svg !== '' ? Cp::iconSvg($svg) : '';
 
             return Html::tag('div', $iconHtml, ['class' => 'cp-icon']);
         }
