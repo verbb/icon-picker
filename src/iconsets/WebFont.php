@@ -58,7 +58,7 @@ class WebFont extends IconSet
                 $options[] = ['label' => '/' . $font, 'value' => basename($font)];
             }
 
-            return $options;
+            return IconPickerHelper::withMissingOption($options, $this->fontFile, IconFilesystem::fileExists((string)$this->fontFile));
         }
 
         $settings = IconPicker::$plugin->getSettings();
@@ -76,7 +76,7 @@ class WebFont extends IconSet
             $options[] = ['label' => $path, 'value' => $filename];
         }
 
-        return $options;
+        return IconPickerHelper::withMissingOption($options, $this->fontFile, is_file($iconSetsPath . DIRECTORY_SEPARATOR . $this->fontFile));
     }
 
     public function fetchIcons(): void

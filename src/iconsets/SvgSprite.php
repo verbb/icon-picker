@@ -57,7 +57,7 @@ class SvgSprite extends IconSet
                 $options[] = ['label' => '/' . $spriteSheet, 'value' => basename($spriteSheet)];
             }
 
-            return $options;
+            return IconPickerHelper::withMissingOption($options, $this->spriteFile, IconFilesystem::fileExists((string)$this->spriteFile));
         }
 
         $settings = IconPicker::$plugin->getSettings();
@@ -75,7 +75,7 @@ class SvgSprite extends IconSet
             $options[] = ['label' => $path, 'value' => $filename];
         }
 
-        return $options;
+        return IconPickerHelper::withMissingOption($options, $this->spriteFile, is_file($iconSetsPath . DIRECTORY_SEPARATOR . $this->spriteFile));
     }
 
     public function fetchIcons(): void

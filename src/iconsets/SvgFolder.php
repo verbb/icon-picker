@@ -47,11 +47,13 @@ class SvgFolder extends IconSet
 
         // Values keep the leading slash the local folder produces, so a set keeps its folder if icons move between them
         if (IconFilesystem::isEnabled()) {
-            foreach (IconFilesystem::findDirectories() as $directory) {
+            $directories = IconFilesystem::findDirectories();
+
+            foreach ($directories as $directory) {
                 $options[] = ['label' => '/' . $directory, 'value' => '/' . $directory];
             }
 
-            return $options;
+            return IconPickerHelper::withMissingOption($options, $this->folder, in_array(IconFilesystem::normalizePath((string)$this->folder), $directories, true));
         }
 
         $settings = IconPicker::$plugin->getSettings();
@@ -70,7 +72,7 @@ class SvgFolder extends IconSet
             }
         }
 
-        return $options;
+        return IconPickerHelper::withMissingOption($options, $this->folder, is_dir($iconSetsPath . DIRECTORY_SEPARATOR . $this->folder));
     }
 
     public function fetchIcons(): void

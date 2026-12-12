@@ -37,6 +37,7 @@ return [
   'Delete icon set' => 'Delete icon set',
   'Disabled' => 'Disabled',
   '{name} (Disabled)' => '{name} (Disabled)',
+  '{name} (Missing)' => '{name} (Missing)',
   '{name} (Unavailable)' => '{name} (Unavailable)',
   'Duotone' => 'Duotone',
   'Heroicons' => 'Heroicons',

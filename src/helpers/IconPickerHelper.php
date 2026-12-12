@@ -181,6 +181,22 @@ class IconPickerHelper
         return $resolved;
     }
 
+    /**
+     * Keeps a saved folder or file in a dropdown's options when no option has that exact value, so saving the icon set
+     * doesn't silently switch it to the first option. It's only labelled missing when it can't be found.
+     */
+    public static function withMissingOption(array $options, ?string $value, bool $exists): array
+    {
+        if ($value === null || $value === '' || in_array($value, array_column($options, 'value'), true)) {
+            return $options;
+        }
+
+        $label = $exists ? $value : Craft::t('icon-picker', '{name} (Missing)', ['name' => $value]);
+        $options[] = ['label' => $label, 'value' => $value];
+
+        return $options;
+    }
+
     public static function getUrlForPath(string $file): string
     {
         // Filesystem paths are already relative to the icon root

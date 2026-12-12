@@ -154,6 +154,19 @@ it('loads sprite sheets from the filesystem', function() {
     }
 });
 
+it('keeps a saved folder or file that isn’t on the filesystem selectable', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture(['icons/other/a.svg' => '<svg/>', 'icons/other-sprites.svg' => '<svg/>']);
+
+    try {
+        expect((new SvgFolder(['folder' => '/brands']))->getFolderOptions())->toContain(['label' => '/brands (Missing)', 'value' => '/brands'])
+            ->and((new SvgSprite(['spriteFile' => 'brands-sprites.svg']))->getFolderOptions())->toContain(['label' => 'brands-sprites.svg (Missing)', 'value' => 'brands-sprites.svg'])
+            ->and((new WebFont(['fontFile' => 'brands.ttf']))->getFolderOptions())->toBe([['label' => 'brands.ttf (Missing)', 'value' => 'brands.ttf']])
+            ->and(array_column((new SvgFolder(['folder' => '/other']))->getFolderOptions(), 'value'))->toBe(['[root]', '/other']);
+    } finally {
+        $restore();
+    }
+});
+
 it('encodes filesystem file names that contain URL delimiters', function() {
     [$fs, $root, $restore] = iconFilesystemFixture(['icons/lang/c#.svg' => '<svg id="c-sharp"/>']);
 
