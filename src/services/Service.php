@@ -10,6 +10,8 @@ use craft\base\Component;
 use craft\base\Field;
 use craft\helpers\App;
 
+use Throwable;
+
 class Service extends Component
 {
     // Properties
@@ -57,7 +59,13 @@ class Service extends Component
                     'iconSetHandle' => $iconSet->handle,
                 ]));
             } else {
-                $iconSet->populateIcons(false);
+                // Without the queue this runs inside the request, so one set that can't load mustn't fail it. A queued
+                // job fails on its own instead.
+                try {
+                    $iconSet->populateIcons(false);
+                } catch (Throwable $e) {
+                    IconPicker::error('Unable to regenerate the cache for the “' . $iconSet->handle . '” icon set: ' . $e->getMessage());
+                }
             }
         }
     }
