@@ -99,6 +99,14 @@ Adds the icon set’s icons to `icons`, and any preview resources to `fonts` and
 :::
 
 ::: reference
+### `hasIconDisplayValues()`
+
+**Returns:** `bool`
+
+Returns whether the icon set gives its icons a display value that differs from their stored value, such as inline SVG for a CSS icon. The default is `true`, which loads all the set’s icons to find a saved icon’s display value. Return `false` for a large set whose icons are shown by their CSS class alone, so previews load faster.
+:::
+
+::: reference
 ### `getSettingsHtml()`
 
 **Returns:** `string|null`

@@ -49,6 +49,12 @@ class FontAwesome extends IconSet
     // Public Methods
     // =========================================================================
 
+    public function hasIconDisplayValues(): bool
+    {
+        // Values are complete CSS classes, and the Kit script handles Kit artwork.
+        return false;
+    }
+
     public function getSettings(): array
     {
         $settings = parent::getSettings();
@@ -178,6 +184,7 @@ class FontAwesome extends IconSet
     {
         if ($this->type !== self::TYPE_KIT) {
             parent::populateResources($fromCache);
+
             return;
         }
 
@@ -206,6 +213,7 @@ class FontAwesome extends IconSet
                         'name' => 'Font Awesome',
                         'url' => ["{$domain}/releases/v{$this->cdnVersion}/css/fontawesome.css", "{$domain}/releases/v{$this->cdnVersion}/css/{$styles[$class]}.css"],
                     ];
+
                     break;
                 }
             }

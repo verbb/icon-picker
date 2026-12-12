@@ -29,6 +29,11 @@ class Ionicons extends IconSet
     // Public Methods
     // =========================================================================
 
+    public function hasIconDisplayValues(): bool
+    {
+        return false;
+    }
+
     public function getSettingsHtml(): ?string
     {
         return Craft::$app->getView()->renderTemplate('icon-picker/icon-sets/ionicons', [

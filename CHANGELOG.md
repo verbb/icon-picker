@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Added `IconSet::hasIconDisplayValues()`, so a custom icon set can skip loading all its icons to show a saved one.
+
 ### Fixed
 - Fixed SVG Sprite and Feather icons selected in Craft 4 or Icon Picker 3.0.0 showing a blank preview in the control panel.
 - Fixed element indexes and entry pages failing on older Craft 5 releases when an Icon Picker SVG icon could no longer be found.
@@ -10,6 +13,7 @@
 - Fixed SVG, Web Font and SVG Sprite icons not loading when their file name contains `#` or `?`.
 - Fixed SVG icons with consecutive dots in their file or folder name, such as `more...svg`, being cleared when an entry was saved.
 - Fixed element indexes reading the icon catalog again for every row that shows an Icon Picker field.
+- Fixed control panel pages loading every icon in large CSS icon sets, such as Material Design Icons, to show a saved icon.
 - Fixed outputting an icon from a large remote SVG icon set, such as Tabler or Lucide, loading the whole icon set on every request.
 
 ## 3.2.0 - 2026-12-11

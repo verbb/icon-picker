@@ -6,7 +6,6 @@ use verbb\iconpicker\helpers\CpInputContext;
 use verbb\iconpicker\helpers\IconFilesystem;
 use verbb\iconpicker\helpers\IconPickerHelper;
 use verbb\iconpicker\helpers\Plugin;
-use verbb\iconpicker\iconsets\FontAwesome;
 use verbb\iconpicker\models\Icon;
 
 use Craft;
@@ -630,8 +629,9 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
 
         $iconSet = $value->getSourceIconSet();
 
-        // Font Awesome values are complete CSS classes; its script handles Kit artwork.
-        if (!$iconSet || $iconSet instanceof FontAwesome) {
+        // Loading a set's icons rebuilds every icon model, which is slow for large sets, so skip sets whose icons only
+        // show their class.
+        if (!$iconSet || !$iconSet->hasIconDisplayValues()) {
             return;
         }
 

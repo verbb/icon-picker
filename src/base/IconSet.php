@@ -273,6 +273,16 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
         $this->populateIcons($fromCache);
     }
 
+    /**
+     * Whether this set's icons carry a display value other than their stored value, such as Feather's inline SVG.
+     * Saved field values only store the value, so fields load the set's icons to find it. Sets whose icons only show
+     * their value can return false, so fields don't load every icon to show a saved one.
+     */
+    public function hasIconDisplayValues(): bool
+    {
+        return true;
+    }
+
     public function getCpEditUrl(): ?string
     {
         return UrlHelper::cpUrl('icon-picker/settings/icon-sets/edit/' . $this->id);
