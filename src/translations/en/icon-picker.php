@@ -36,6 +36,7 @@ return [
   'css.gg' => 'css.gg',
   'Delete icon set' => 'Delete icon set',
   'Disabled' => 'Disabled',
+  '{name} (Disabled)' => '{name} (Disabled)',
   'Duotone' => 'Duotone',
   'Heroicons' => 'Heroicons',
   'Lucide' => 'Lucide',

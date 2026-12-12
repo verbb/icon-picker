@@ -202,7 +202,11 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
 
     public function getSettingsHtml(): ?string
     {
-        $iconSets = IconPicker::$plugin->getIconSets()->getAllEnabledIconSets();
+        // Keep listing the field's disabled sets, so saving the field doesn't remove them from it
+        $selected = is_array($this->iconSets) ? $this->iconSets : [];
+        $iconSets = array_values(array_filter(IconPicker::$plugin->getIconSets()->getAllIconSets(), function($iconSet) use ($selected) {
+            return $iconSet->getEnabled() || in_array($iconSet->uid, $selected, true);
+        }));
 
         return Craft::$app->getView()->renderTemplate('icon-picker/_field/settings', [
             'field' => $this,

@@ -36,7 +36,8 @@
 {% set iconSetOptions = [] %}
 
 {% for iconSet in iconSets %}
-    {% set iconSetOptions = iconSetOptions | merge([{ label: iconSet.name, value: iconSet.uid }]) %}
+    {% set iconSetLabel = iconSet.getEnabled() ? iconSet.name : '{name} (Disabled)' | t('icon-picker', { name: iconSet.name }) %}
+    {% set iconSetOptions = iconSetOptions | merge([{ label: iconSetLabel, value: iconSet.uid }]) %}
 {% endfor %}
 
 {% if not iconSetOptions | length %}
@@ -45,6 +46,11 @@
         instructions: 'Select which icon sets should be available for this field. Manage these through [Icon Sets]({url}).' | t('icon-picker', { url: cpUrl('icon-picker/settings/icon-sets') }),
         warning: 'You must create at least one icon set to proceed.' | t('icon-picker'),
     }) }}
+
+    {# Keep "All" while every icon set is disabled, so the field offers them again once they're enabled #}
+    {% if field.iconSets is same as('*') %}
+        {{ hiddenInput('iconSets', '*') }}
+    {% endif %}
 {% else %}
     {{ forms.checkboxSelectField({
         label: 'Available Icon Sets' | t('icon-picker'),
