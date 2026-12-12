@@ -14,6 +14,7 @@
 - Fixed element indexes and entry pages failing on older Craft 5 releases when an Icon Picker SVG icon could no longer be found.
 - Fixed the control panel failing to load in dev mode with `enableCache` off when a Font Awesome Kit icon set couldn’t be loaded.
 - Fixed icon catalogs regenerated from the command line, or changed through project config applied from the command line, not refreshing the icons shown in the control panel.
+- Fixed pressing Escape to close the picker in the Redactor Icon Picker modal also closing the modal.
 - Fixed icon, font and sprite sheet URLs pointing at the wrong place when **Icons URL** is a relative URL.
 - Fixed SVG, Web Font and SVG Sprite icons not loading when their file name contains `#` or `?`.
 - Fixed SVG icons with consecutive dots in their file or folder name, such as `more...svg`, being cleared when an entry was saved.

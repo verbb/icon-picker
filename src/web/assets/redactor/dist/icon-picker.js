@@ -22,6 +22,26 @@
                 api: 'plugin.icon-picker.open',
                 icon: '<i class="verbb icon icon-picker"></i>',
             });
+
+            // The picker closes on the Escape keydown, but Redactor closes its modal on the keyup that follows. Keep that
+            // keyup from Redactor, so Escape only closes the picker and the chosen icon isn't lost.
+            this.escapeKeyDown = function(event) {
+                // A held Escape repeats after the first press has closed the picker, so keep the flag from the first press
+                if (event.repeat) return;
+                // Closed modals from other Redactor fields stay in the page, so use the one the key was pressed in. Its
+                // Insert and Cancel buttons sit outside the picker's section, and the picker stays open when they have focus.
+                var modal = event.target && event.target.closest ? event.target.closest('.redactor-modal') : null;
+                this.pickerEscaped = event.key === 'Escape' && !!modal && Array.from(modal.querySelectorAll('#icon-picker-modal .ipui-icons-popover')).some(function(popover) {
+                    return popover.open;
+                });
+            }.bind(this);
+            this.escapeKeyUp = function(event) {
+                if (event.key !== 'Escape') return;
+                if (this.pickerEscaped) event.stopPropagation();
+                this.pickerEscaped = false;
+            }.bind(this);
+            window.addEventListener('keydown', this.escapeKeyDown, true);
+            window.addEventListener('keyup', this.escapeKeyUp, true);
         },
 
         onstarted: function() {
@@ -31,6 +51,8 @@
         stop: function() {
             this.stopped = true;
             if (this.readyHandler) document.removeEventListener('icon-picker-ready', this.readyHandler);
+            window.removeEventListener('keydown', this.escapeKeyDown, true);
+            window.removeEventListener('keyup', this.escapeKeyUp, true);
         },
 
         rewriteSprites: function(root, namespaces) {
