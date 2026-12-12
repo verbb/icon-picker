@@ -7,6 +7,7 @@
 
 ### Fixed
 - Fixed SVG Sprite and Feather icons selected in Craft 4 or Icon Picker 3.0.0 showing a blank preview in the control panel.
+- Fixed rebuilding project config while a custom icon set’s class was unavailable replacing its type and settings.
 - Fixed saving an Icon Picker field removing any of its icon sets that were disabled at the time.
 - Fixed saving an SVG Folder, SVG Sprite or Web Font icon set switching to another folder or file when its own couldn’t be found.
 - Fixed saving a Font Awesome Kit icon set removing its kits when the kit list couldn’t be loaded.

@@ -190,13 +190,22 @@ class IconSets extends Component
 
     public function createIconSetConfig(IconSetInterface $iconSet): array
     {
+        $type = get_class($iconSet);
+        $settings = $iconSet->getSettings();
+
+        // Export the original class and settings while a custom icon set's class is unavailable, not the placeholder's
+        if ($iconSet instanceof MissingIconSet) {
+            $type = $iconSet->expectedType ?? $type;
+            $settings = $iconSet->settings ?? [];
+        }
+
         return [
             'name' => $iconSet->name,
             'handle' => $iconSet->handle,
-            'type' => get_class($iconSet),
+            'type' => $type,
             'enabled' => $iconSet->getEnabled(false),
             'sortOrder' => (int)$iconSet->sortOrder,
-            'settings' => ProjectConfigHelper::packAssociativeArrays($iconSet->getSettings()),
+            'settings' => ProjectConfigHelper::packAssociativeArrays($settings),
         ];
     }
 
