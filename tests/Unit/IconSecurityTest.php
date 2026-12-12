@@ -110,6 +110,34 @@ describe('Icon normalize security', function() {
         expect($icon->value)->toBeEmpty();
     });
 
+    it('clears every parent-folder segment form for local SVG icons', function(string $value) {
+        $field = (new ReflectionClass(IconPickerField::class))->newInstanceWithoutConstructor();
+        $icon = $field->normalizeValue(['type' => Icon::TYPE_SVG, 'value' => $value]);
+
+        expect($icon->value)->toBeEmpty();
+    })->with([
+        '..',
+        '/..',
+        'brand/..',
+        'brand/../x.svg',
+        '/brand/../../x.svg',
+        'brand\\..\\x.svg',
+        '..\\x.svg',
+        '/..hidden.svg',
+        '/brand/..x.svg',
+    ]);
+
+    it('keeps SVG names that only contain consecutive dots', function(string $value) {
+        $field = (new ReflectionClass(IconPickerField::class))->newInstanceWithoutConstructor();
+        $icon = $field->normalizeValue(['type' => Icon::TYPE_SVG, 'value' => $value]);
+
+        expect($icon->value)->toBe($value);
+    })->with([
+        '/more...svg',
+        '/chevron..svg',
+        '/v1..2/star.svg',
+    ]);
+
     it('rejects null-byte paths', function() {
         $field = (new ReflectionClass(IconPickerField::class))->newInstanceWithoutConstructor();
         $icon = $field->normalizeValue([

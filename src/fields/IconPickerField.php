@@ -407,7 +407,9 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
             return false;
         }
 
-        if (str_contains($raw, "\0") || str_contains($raw, '..')) {
+        // Reject path segments that start with `..`, so names such as `more...svg` stay selectable. URL normalising also
+        // treats a segment like `..icon.svg` as a parent folder, so those are rejected too.
+        if (str_contains($raw, "\0") || preg_match('#(?:^|[/\\\\])\.\.#', $raw)) {
             return false;
         }
 

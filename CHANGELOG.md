@@ -4,6 +4,7 @@
 
 ### Fixed
 - Fixed element indexes and entry pages failing on older Craft 5 releases when an Icon Picker SVG icon could no longer be found.
+- Fixed SVG icons with consecutive dots in their file or folder name, such as `more...svg`, being cleared when an entry was saved.
 
 ## 3.2.0 - 2026-12-11
 
