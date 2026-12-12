@@ -72,7 +72,15 @@ class IconPickerHelper
         $normalizer = new Normalizer($iconSetsUrl . '/' . $path);
         $url = $normalizer->normalize();
 
-        return UrlHelper::siteUrl($url);
+        if (UrlHelper::isAbsoluteUrl($url) || UrlHelper::isProtocolRelativeUrl($url)) {
+            return $url;
+        }
+
+        // A relative Icons URL points at files in the web root. It isn't a site route, so it mustn't pick up a site's
+        // base path or `index.php?p=`, but it keeps the web root's own path when Craft is installed in a subfolder.
+        $webPath = rtrim((string)parse_url((string)Craft::getAlias('@web', false), PHP_URL_PATH), '/');
+
+        return UrlHelper::hostInfo(UrlHelper::baseSiteUrl()) . $webPath . '/' . ltrim($url, '/');
     }
 
     public static function getFileContents($url): string
