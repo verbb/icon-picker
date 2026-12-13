@@ -99,6 +99,7 @@ return [
   'Icon sets give Icon Picker fields their icons, from a folder of SVGs, a sprite sheet, a web font or an icon library.' => 'Icon sets give Icon Picker fields their icons, from a folder of SVGs, a sprite sheet, a web font or an icon library.',
   'New icon set' => 'New icon set',
   'Request failed.' => 'Request failed.',
+  'Couldn’t load icons from {sets}.' => 'Couldn’t load icons from {sets}.',
   'Retry' => 'Retry',
   'Outline' => 'Outline',
   'Pro' => 'Pro',

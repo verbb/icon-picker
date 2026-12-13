@@ -2,11 +2,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 vi.mock('@lit-labs/virtualizer', () => ({}));
-vi.mock('../icon/loadResources.js', () => ({
+vi.mock('../icon/loadResources.js', async (importActual) => ({
+    ...await importActual<typeof import('../icon/loadResources.js')>(),
     loadFonts: vi.fn(), loadSpriteSheets: vi.fn(), loadScripts: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { loadFonts, loadSpriteSheets } from '../icon/loadResources.js';
+import { loadFonts, loadScripts, loadSpriteSheets } from '../icon/loadResources.js';
 import { render, type TemplateResult } from 'lit';
 import { IconPickerInput } from './IconPickerInput.js';
 
@@ -32,11 +33,18 @@ const mount = (value = {}, displaySettings = {}, extraSettings = {}) => {
 beforeEach(() => {
     vi.stubGlobal('Craft', {
         randomString: () => 'test',
-        t: (_category: string, text: string) => text,
+        t: (_category: string, text: string, params: Record<string, string> = {}) => (
+            text.replace(/\{(\w+)\}/g, (_match, key: string) => params[key] ?? '')
+        ),
         sendActionRequest: vi.fn(),
     });
 });
-afterEach(() => { document.body.replaceChildren(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => {
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    [loadFonts, loadSpriteSheets, loadScripts].forEach((loader) => vi.mocked(loader).mockReset().mockResolvedValue(undefined));
+});
 
 it('sends the signed element type with the nested input identity', async () => {
     const { picker } = mount();
@@ -109,18 +117,73 @@ it('searches an icon name as well as its additional metadata keywords', () => {
     picker.destroy();
 });
 
-it.each([['stylesheet', loadFonts], ['spritesheet', loadSpriteSheets]] as const)('shows Retry when a %s resource fails and recovers on the next request', async (_name, loader) => {
+const threeSets = {
+    icons: [
+        { type: 'svg', value: '/star.svg', label: 'star', iconSetHandle: 'local' },
+        { type: 'css', value: 'bi bi-alarm', label: 'alarm', iconSetHandle: 'bootstrap' },
+        { type: 'css', value: 'ph ph-acorn', label: 'acorn', iconSetHandle: 'phosphor' },
+    ],
+    iconSets: {
+        local: { id: 'local', label: 'Local' },
+        bootstrap: { id: 'bootstrap', label: 'Bootstrap Icons' },
+        phosphor: { id: 'phosphor', label: 'Phosphor' },
+    },
+    fonts: [
+        { name: 'bootstrap', type: 'remote', url: 'https://cdn.test/bootstrap.css', iconSetHandle: 'bootstrap', iconSetName: 'Bootstrap Icons' },
+        { name: 'phosphor', type: 'remote', url: 'https://cdn.test/phosphor.css', iconSetHandle: 'phosphor', iconSetName: 'Phosphor' },
+    ],
+};
+const failFor = (loader: unknown, name: string) => vi.mocked(loader as typeof loadFonts).mockImplementation((resources) => (
+    resources?.some((resource) => resource.name === name) ? Promise.reject(new Error('Resource unavailable')) : Promise.resolve()
+));
+type LoadState = { fetchIcons(): Promise<void>; iconsFiltered: { value: string }[]; search: string; refreshPane(): void; syncVirtualizerLayout(): void };
+
+it('keeps the icons of other sets when one set’s stylesheet can’t load', async () => {
     const { root, picker } = mount();
-    vi.mocked(Craft.sendActionRequest).mockResolvedValue({ data: { icons: [] } });
-    vi.mocked(loader).mockRejectedValueOnce(new Error('Resource unavailable'));
+    vi.mocked(Craft.sendActionRequest).mockResolvedValue({ data: threeSets });
+    failFor(loadFonts, 'bootstrap');
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const state = picker as unknown as { fetchIcons(): Promise<void> };
+    const state = picker as unknown as LoadState;
     await state.fetchIcons();
-    expect(root.querySelector('.ipui-icons-status')?.textContent).toContain('Request failed.');
+
+    const notice = root.querySelector<HTMLElement>('.ipui-icons-notice')!;
+    expect(state.iconsFiltered.map((icon) => icon.value)).toEqual(['/star.svg', 'ph ph-acorn']);
+    expect(root.querySelector<HTMLElement>('.ipui-icons-status')!.hidden).toBe(true);
+    expect(notice.hidden).toBe(false);
+    expect(notice.textContent).toContain('Couldn’t load icons from Bootstrap Icons.');
+
+    // Searching for one of the missing icons still says why it isn't there.
+    state.search = 'alarm';
+    state.refreshPane();
+    expect(root.querySelector('.ipui-icons-status')?.textContent).toBe('No icons match your query.');
+    expect(notice.hidden).toBe(false);
+
+    state.search = '';
+    vi.mocked(loadFonts).mockResolvedValue(undefined);
+    notice.querySelector('button')!.click();
+    await vi.waitFor(() => expect(state.iconsFiltered).toHaveLength(3));
+    expect(notice.hidden).toBe(true);
+    picker.destroy();
+});
+
+it.each([['stylesheet', 'fonts', loadFonts], ['spritesheet', 'spriteSheets', loadSpriteSheets], ['script', 'scripts', loadScripts]] as const)('names the only set and shows Retry when its %s fails, and recovers on the next request', async (_name, key, loader) => {
+    const { root, picker } = mount();
+    vi.mocked(Craft.sendActionRequest).mockResolvedValue({ data: {
+        icons: [{ type: 'css', value: 'bi bi-alarm', iconSetHandle: 'bootstrap' }],
+        iconSets: { bootstrap: { id: 'bootstrap', label: 'Bootstrap Icons' } },
+        [key]: [{ name: 'bootstrap', type: 'remote', url: 'https://cdn.test/icons', iconSetHandle: 'bootstrap', iconSetName: 'Bootstrap Icons' }],
+    } });
+    failFor(loader, 'bootstrap');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const state = picker as unknown as LoadState;
+    await state.fetchIcons();
+    expect(root.querySelector('.ipui-icons-status')?.textContent).toContain('Couldn’t load icons from Bootstrap Icons.');
     expect(root.querySelector('.ipui-icons-status button')?.textContent).toBe('Retry');
+    expect(root.querySelector<HTMLElement>('.ipui-icons-notice')!.hidden).toBe(true);
+    vi.mocked(loader as typeof loadFonts).mockResolvedValue(undefined);
     await state.fetchIcons();
-    expect(root.querySelector('.ipui-icons-status')?.textContent).not.toContain('Request failed.');
-    expect(root.querySelector('.ipui-icons-status pk-state-panel')?.getAttribute('heading')).toBe('No icons available');
+    expect(root.querySelector<HTMLElement>('.ipui-icons-status')!.hidden).toBe(true);
+    expect(state.iconsFiltered).toHaveLength(1);
     picker.destroy();
 });
 

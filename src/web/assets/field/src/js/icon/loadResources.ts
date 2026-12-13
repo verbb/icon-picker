@@ -3,6 +3,12 @@
 
 import { namespaceSpriteSheet } from './namespaceSpriteSheet.js';
 
+/** The icon set a resource belongs to, so a failed one only affects that set. */
+type ResourceSource = {
+    iconSetHandle: string;
+    iconSetName: string;
+};
+
 type FontResource = {
     name: string;
     id?: string;
@@ -38,6 +44,28 @@ const ensureCache = (): { stylesheets: string[]; fonts: string[]; scripts: strin
         fonts: Craft.IconPicker.Cache.fonts,
         scripts: Craft.IconPicker.Cache.scripts,
     };
+};
+
+/**
+ * Load each resource on its own and return those that failed, rather than
+ * rejecting for all of them.
+ */
+export const loadEach = async <T>(
+    resources: (T & ResourceSource)[] | undefined,
+    loader: (resources: T[]) => Promise<void>,
+): Promise<ResourceSource[]> => {
+    const failed: ResourceSource[] = [];
+
+    await Promise.all((resources ?? []).map(async (resource) => {
+        try {
+            await loader([resource]);
+        } catch (error) {
+            console.error('[icon-picker] Failed to load an icon set’s resource', error);
+            failed.push(resource);
+        }
+    }));
+
+    return failed;
 };
 
 export const loadFonts = (fonts: FontResource[] | undefined): Promise<void> => {

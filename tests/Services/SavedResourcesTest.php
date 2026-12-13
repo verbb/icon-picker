@@ -46,6 +46,14 @@ it('loads saved selection resources independently of available choices', functio
             $controller->enableCsrfValidation = false;
             $data = $controller->runAction($action)->data;
             expect(json_encode($data['fonts'], JSON_UNESCAPED_SLASHES))->toContain($expected);
+
+            // Each resource says which set needs it, so the picker can say which set couldn't load.
+            foreach ($data['fonts'] as $font) {
+                expect($font['iconSetHandle'])->not->toBeEmpty()
+                    ->and($font['iconSetName'])->not->toBeEmpty();
+            }
+
+            expect(array_column($data['fonts'], 'iconSetName', 'iconSetHandle'))->toHaveKey($source->handle, 'Saved resources');
             expect(array_column($data['icons'], 'value'))->not->toContain($value);
         }
         $field->getThumbHtml($global->getFieldValue($field->handle), $global, 32);

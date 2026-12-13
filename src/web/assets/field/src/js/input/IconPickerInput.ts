@@ -12,7 +12,7 @@ import '@lit-labs/virtualizer';
 import { flow } from '@lit-labs/virtualizer/layouts/flow.js';
 import type { LitVirtualizer } from '@lit-labs/virtualizer/LitVirtualizer.js';
 
-import { loadFonts, loadScripts, loadSpriteSheets } from '../icon/loadResources.js';
+import { loadEach, loadFonts, loadScripts, loadSpriteSheets } from '../icon/loadResources.js';
 import { humanizeLabel, renderIconInto, type IconItem } from '../icon/renderIcon.js';
 
 import { adjacentIconIndex, applyIconSetGroups, buildIconRows, indexIconRows, orderIconGroups, type IconRow } from './iconGroups.js';
@@ -89,6 +89,8 @@ export class IconPickerInput {
     private isFetching = false;
     private isPreloadFetching = false;
     private requestFailed = false;
+    /** Names of the icon sets whose stylesheet, spritesheet or script couldn't load. */
+    private failedSetNames: string[] = [];
     /** Set once the catalog has loaded, so an empty catalog isn't mistaken for a pending one. */
     private catalogLoaded = false;
     private iconSetCount = 0;
@@ -105,6 +107,7 @@ export class IconPickerInput {
     private popover!: HTMLElement;
     private pane!: HTMLElement;
     private statusEl!: HTMLElement;
+    private noticeEl!: HTMLElement;
     private virtualizer: LitVirtualizer<IconRow> | null = null;
     /** Rebuild the flow layout only when row metrics change. */
     private layoutKey: string | null = null;
@@ -243,9 +246,14 @@ export class IconPickerInput {
         this.pane = document.createElement('div');
         this.pane.className = 'ipui-icons-pane';
 
+        this.noticeEl = document.createElement('div');
+        this.noticeEl.className = 'ipui-icons-notice';
+        this.noticeEl.setAttribute('role', 'status');
+        this.noticeEl.hidden = true;
+
         this.statusEl = document.createElement('div');
         this.statusEl.className = 'ipui-icons-status';
-        this.pane.appendChild(this.statusEl);
+        this.pane.append(this.noticeEl, this.statusEl);
 
         this.popover.appendChild(this.pane);
 
@@ -575,12 +583,19 @@ export class IconPickerInput {
     // -------------------------------------------------------------------------
 
     private refreshPane(): void {
+        this.syncNotice();
+
         if (this.isFetching) {
             this.showStatus('loading');
             return;
         }
 
         if (this.requestFailed) {
+            this.showStatus('error');
+            return;
+        }
+
+        if (!this.icons.length && this.failedSetNames.length) {
             this.showStatus('error');
             return;
         }
@@ -638,13 +653,10 @@ export class IconPickerInput {
         }
 
         if (kind === 'error') {
-            this.statusEl.textContent = Craft.t('icon-picker', 'Request failed.');
-            const retry = document.createElement('button');
-            retry.type = 'button';
-            retry.className = 'btn';
-            retry.textContent = Craft.t('icon-picker', 'Retry');
-            retry.addEventListener('click', () => { void this.fetchIcons(); });
-            this.statusEl.appendChild(retry);
+            this.statusEl.append(
+                this.requestFailed ? Craft.t('icon-picker', 'Request failed.') : this.failedSetsMessage,
+                this.buildRetryButton(),
+            );
             return;
         }
 
@@ -654,6 +666,35 @@ export class IconPickerInput {
         }
 
         this.statusEl.textContent = Craft.t('icon-picker', 'No icons match your query.');
+    }
+
+    /** Shown above the icons that did load when another set's couldn't. */
+    private syncNotice(): void {
+        const show = !this.isFetching && !this.requestFailed && this.icons.length > 0 && this.failedSetNames.length > 0;
+
+        this.noticeEl.hidden = !show;
+
+        if (!show) {
+            this.noticeEl.replaceChildren();
+        } else if (!this.noticeEl.childElementCount) {
+            // Built once, so refreshing the grid doesn't announce it again or drop focus from Retry.
+            const message = document.createElement('span');
+            message.textContent = this.failedSetsMessage;
+            this.noticeEl.append(message, this.buildRetryButton());
+        }
+    }
+
+    private get failedSetsMessage(): string {
+        return Craft.t('icon-picker', 'Couldn’t load icons from {sets}.', { sets: this.failedSetNames.join(', ') });
+    }
+
+    private buildRetryButton(): HTMLButtonElement {
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn';
+        retry.textContent = Craft.t('icon-picker', 'Retry');
+        retry.addEventListener('click', () => { void this.fetchIcons(); });
+        return retry;
     }
 
     /** Shown when the field's icon sets have no icons, such as the empty folder install seeds. */
@@ -874,7 +915,7 @@ export class IconPickerInput {
         this.root.style.setProperty('--ipui-row-gap', `${gapPx}px`);
         const scrollerPad = 10;
         const rawWidth = Math.max(this.pane.clientWidth || this.wrap.offsetWidth, size);
-        const maxHeight = Math.floor(window.innerHeight * 0.5);
+        const maxHeight = Math.floor(window.innerHeight * 0.5) - this.noticeEl.offsetHeight;
         const items = this.iconsFiltered;
         const colsFor = (width: number) => Math.max(1, Math.floor((width + gapPx) / (size + gapPx)));
         const heightFor = (rows: IconRow[]) => rows.reduce((height, row, index) =>
@@ -1043,18 +1084,23 @@ export class IconPickerInput {
                 this.cssAttribute = payload.cssAttribute;
             }
 
+            const failed = (await Promise.all([
+                loadEach(payload.spriteSheets, loadSpriteSheets),
+                loadEach(payload.fonts, loadFonts),
+                loadEach(payload.scripts, loadScripts),
+            ])).flat();
+
             if (!preload && payload.icons) {
-                this.icons = orderIconGroups(applyIconSetGroups(payload.icons as IconItem[], payload.iconSets));
+                // Icons can't be drawn without their set's resources, so only leave out the sets that failed.
+                const failedSets = new Map(failed.map((resource) => [resource.iconSetHandle, resource.iconSetName]));
+                const icons = (payload.icons as IconItem[]).filter((icon) => !failedSets.has(icon.iconSetHandle ?? ''));
+
+                this.failedSetNames = [...failedSets.values()];
+                this.icons = orderIconGroups(applyIconSetGroups(icons, payload.iconSets));
                 this.showSetHeadings = payload.showSetHeadings === true;
                 this.iconSetCount = Object.keys(payload.iconSets || {}).length;
                 this.catalogLoaded = true;
             }
-
-            await Promise.all([
-                loadSpriteSheets(payload.spriteSheets),
-                loadFonts(payload.fonts),
-                loadScripts(payload.scripts),
-            ]);
         } catch (error) {
             console.error('[icon-picker] Failed to fetch icons', error);
             if (!preload) {

@@ -2,6 +2,7 @@
 namespace verbb\iconpicker\controllers;
 
 use verbb\iconpicker\IconPicker;
+use verbb\iconpicker\base\IconSetInterface;
 use verbb\iconpicker\fields\IconPickerField;
 use verbb\iconpicker\helpers\CpInputContext;
 use verbb\iconpicker\iconsets\SvgFolder;
@@ -137,9 +138,9 @@ class IconsController extends Controller
                 $iconSet->populateResources();
             }
 
-            $json['fonts'] = array_merge($json['fonts'], $iconSet->getFonts());
-            $json['spriteSheets'] = array_merge($json['spriteSheets'], $iconSet->getSpriteSheets());
-            $json['scripts'] = array_merge($json['scripts'], $iconSet->scripts);
+            $json['fonts'] = array_merge($json['fonts'], $this->_getResourcesWithSource($iconSet->getFonts(), $iconSet));
+            $json['spriteSheets'] = array_merge($json['spriteSheets'], $this->_getResourcesWithSource($iconSet->getSpriteSheets(), $iconSet));
+            $json['scripts'] = array_merge($json['scripts'], $this->_getResourcesWithSource($iconSet->scripts, $iconSet));
             $json['cssAttribute'] = $iconSet->cssAttribute;
         }
 
@@ -154,12 +155,24 @@ class IconsController extends Controller
 
             if ($value instanceof Icon && $value->value && ($source = $value->getSourceIconSet())) {
                 foreach ($source->getResourcesForIcon($value) as $key => $resources) {
-                    $json[$key] = array_merge($json[$key], $resources);
+                    $json[$key] = array_merge($json[$key], $this->_getResourcesWithSource($resources, $source));
                 }
             }
         }
 
         return $this->asJson($json);
+    }
+
+    /**
+     * Adds the icon set each resource belongs to, so the picker can tell which set's icons to leave out if it can't load.
+     */
+    private function _getResourcesWithSource(array $resources, IconSetInterface $iconSet): array
+    {
+        return array_map(fn(array $resource) => [
+            ...$resource,
+            'iconSetHandle' => $iconSet->handle,
+            'iconSetName' => $iconSet->name,
+        ], array_values($resources));
     }
 
     private function _elementLayoutContainsField(ElementInterface $element, FieldInterface $field): bool

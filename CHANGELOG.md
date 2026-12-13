@@ -7,6 +7,7 @@
 
 ### Fixed
 - Fixed an icon chosen in a Hyper link or Vizy block reverting when links or blocks were moved, or a Hyper link’s type was switched, before saving.
+- Fixed the picker showing “Request failed.” and hiding every icon when one icon set’s stylesheet, script or sprite sheet couldn’t load. It now shows the other sets’ icons and names the set that failed.
 - Fixed SVG Sprite and Feather icons selected in Craft 4 or Icon Picker 3.0.0 showing a blank preview in the control panel.
 - Fixed rebuilding project config while a custom icon set’s class was unavailable replacing its type and settings.
 - Fixed saving an Icon Picker field removing any of its icon sets that were disabled at the time.

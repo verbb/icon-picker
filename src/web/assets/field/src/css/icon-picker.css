@@ -198,6 +198,22 @@
     display: none !important;
 }
 
+/* Sits above the grid, which is shortened to fit. */
+.ipui-icons-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.625rem;
+    border-bottom: 1px solid var(--pk-color-gray-200);
+    color: var(--pk-color-gray-600);
+    font-size: var(--pk-font-size-sm);
+}
+
+.ipui-icons-notice[hidden] {
+    display: none !important;
+}
+
 /* The state panel brings its own padding and type. */
 .ipui-icons-status-panel {
     padding: 0;
