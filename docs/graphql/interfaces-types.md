@@ -29,7 +29,7 @@ The glyph’s name for a web font icon. Other icons return `null`.
 
 **Type:** `String`
 
-The folder, collection or variant the icon belongs to within its icon set, such as `/brands` for an SVG folder.
+The part of its icon set the icon comes from. This is the set's handle for SVG Folders, the spritesheet or font file's name for SVG Sprites and Web Fonts, and the variant for icon libraries that have them, such as `solid` for Heroicons.
 :::
 
 ::: reference

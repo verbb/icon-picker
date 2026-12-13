@@ -40,7 +40,7 @@ A selected local SVG returns data in this shape. The example uses `null` for the
             {
                 "iconPickerField": {
                     "value": "/brands/accessible-icon.svg",
-                    "iconSet": "/brands",
+                    "iconSet": "brandIcons",
                     "label": "accessible-icon",
                     "keywords": "accessible-icon",
                     "type": "svg",

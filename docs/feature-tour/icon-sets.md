@@ -22,6 +22,11 @@ There are a few different types of Icon Sets you can create:
 - [Heroicons](https://heroicons.com/)
 - [Octicons](https://primer.style/octicons/)
 
+## Deleting an Icon Set
+Deleting an Icon Set affects entries that already use its icons. Icons from a remote SVG library, such as Heroicons, Lucide, Tabler Icons or Octicons, have no URL once their set is deleted, so templates treat the field as empty. SVG Folder icons do the same when they're loaded from a filesystem. Creating the set again doesn't reconnect them, so you'd need to choose each icon again.
+
+To stop editors choosing a set's icons without affecting existing entries, disable the set instead of deleting it.
+
 ## Storing Icons on a Filesystem
 SVG Folder, SVG Sprite and Web Font sets read their files from the **Icons Path** folder by default. If your site runs on more than one server, or you'd rather keep icons out of your deployment, you can load them from a Craft filesystem instead, such as one using Amazon S3 or DigitalOcean Spaces.
 

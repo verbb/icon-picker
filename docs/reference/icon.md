@@ -18,7 +18,9 @@ The stored value that identifies the icon within its set. Its format depends on 
 
 **Type:** `string|null`
 
-The folder, collection or variant the icon belongs to within its icon set, such as `/brands` for an SVG folder.
+The part of its icon set the icon comes from. This is the set's handle for SVG Folders, the spritesheet or font file's name for SVG Sprites and Web Fonts, and the variant for icon libraries that have them, such as `solid` for Heroicons. Some libraries, such as Font Awesome, don't use it and return `null`.
+
+For an SVG Folder icon, use [`value`](#value) to get its folder and file, such as `/brands/accessible-icon.svg`, and [`iconSetHandle`](#iconsethandle) to get the set's current handle.
 :::
 
 ::: reference
