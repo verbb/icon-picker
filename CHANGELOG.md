@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.3.0 - 2026-12-19
 
 ### Added
 - Added `IconSet::hasIconDisplayValues()`, so a custom icon set can skip loading all its icons to show a saved one.
