@@ -6,6 +6,7 @@
 - `craft.iconPicker.spritesheet()` now reads sprite sheets on the site’s own host from the web root, rather than requesting them from **Icons URL**. Sheets on another host, such as a CDN, are still requested.
 
 ### Fixed
+- Fixed SVG Sprite and Feather icons in Redactor fields showing XML text beside them after an entry was autosaved, saved on another site or duplicated. Resave affected entries to remove text that’s already there.
 - Fixed the picker showing no icons at all when one of a field’s icon sets, such as a Font Awesome Kit, couldn’t be loaded.
 - Fixed element indexes and entry pages failing when a saved icon’s custom icon set couldn’t be loaded.
 - Fixed SVG Sprite icons not showing in Matrix cards, relation field chips and cards, revisions and read-only entries.

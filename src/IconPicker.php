@@ -4,6 +4,7 @@ namespace verbb\iconpicker;
 use verbb\iconpicker\base\PluginTrait;
 use verbb\iconpicker\fields\IconPickerField;
 use verbb\iconpicker\helpers\ProjectConfigHelper;
+use verbb\iconpicker\helpers\RedactorSvgFilter;
 use verbb\iconpicker\integrations\feedme\fields\IconPicker as FeedMeIconPickerField;
 use verbb\iconpicker\models\Settings;
 use verbb\iconpicker\services\IconSets;
@@ -169,6 +170,15 @@ class IconPicker extends Plugin
 
     private function _registerEventHandlers(): void
     {
+        // Rich text is saved outside the control panel too, such as when a queue job copies it to another site
+        if (class_exists(RichText::class)) {
+            Event::on(RichText::class, RichText::EVENT_MODIFY_PURIFIER_CONFIG, function(Event $event) {
+                // Reading a config that another listener has added would otherwise lock it
+                $event->config->autoFinalize = false;
+                $event->config->set('Filter.Custom', [...$event->config->get('Filter.Custom'), new RedactorSvgFilter()]);
+            });
+        }
+
         if (class_exists(FeedMeFields::class)) {
             Event::on(FeedMeFields::class, FeedMeFields::EVENT_REGISTER_FEED_ME_FIELDS, function(RegisterFeedMeFieldsEvent $event) {
                 $event->fields[] = FeedMeIconPickerField::class;
