@@ -302,6 +302,12 @@
     --ggs: calc(1.125rem / 22px);
 }
 
+/* The boxes are laid out at full size before they're scaled, so don't let the flex container squash them. */
+.ipui-icon-input-svg > [class^='gg-'],
+.ipui-icon-svg > [class^='gg-'] {
+    flex-shrink: 0;
+}
+
 .ipui-icons-pane.show-labels .ipui-icon-svg:has([class^='gg-']) {
     --ggs: calc(var(--ipui-icon-size-large) / 22px);
 }

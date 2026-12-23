@@ -616,7 +616,15 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
             } else {
                 // Icon sets can keep the value in another attribute, as the field input does
                 $attribute = $value->getSourceIconSet()?->cssAttribute ?? 'class';
-                $iconHtml = Html::tag('span', '', [$attribute => $display]);
+                $attributes = [$attribute => $display];
+
+                // css.gg icons are boxes with a fixed size, designed at 22px. Scale them to Craft's 16px icon instead of
+                // letting its flexbox squash them.
+                if ($attribute === 'class' && str_starts_with($display, 'gg-')) {
+                    $attributes['style'] = 'flex-shrink: 0; --ggs: calc(16 / 22);';
+                }
+
+                $iconHtml = Html::tag('span', '', $attributes);
             }
 
             return Html::tag('div', $iconHtml, ['class' => 'cp-icon']);
