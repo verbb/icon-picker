@@ -7,6 +7,21 @@
             this.toolbar = app.toolbar;
             this.insertion = app.insertion;
             this.spriteNamespaces = {};
+
+            // Redactor removes plain spans from a block that's changed to a heading, which would take the icon with them.
+            // It keeps spans with this class, but wouldn't let text around the icon be deleted if they always had it.
+            var format = app.block.format;
+            app.block.format = function() {
+                var spans = Array.from(app.editor.getElement().get().querySelectorAll('.icon-picker-redactor-icon, .icon-picker-redactor-icon span')).filter(function(span) {
+                    return !span.classList.contains('non-editable');
+                });
+                spans.forEach(function(span) { span.classList.add('non-editable'); });
+                try {
+                    return format.apply(this, arguments);
+                } finally {
+                    spans.forEach(function(span) { span.classList.remove('non-editable'); });
+                }
+            };
         },
 
         onstart: function() {
@@ -186,6 +201,12 @@
                     if (node.find('img').length) {
                         node.addClass('non-editable');
                     }
+                    // Redactor adds this to spans when it loads a field, and removes it when saving. Without it, pressing Backspace
+                    // or Delete anywhere in the field removes the spans in headings, and the icon with them.
+                    var wrapper = node.get(0);
+                    [wrapper].concat(Array.from(wrapper.querySelectorAll('span'))).forEach(function(span) {
+                        span.setAttribute('data-redactor-span', 'true');
+                    });
                     this.app.insertion.insertNode(node);
                     // Serialize public symbol IDs before an immediately following form save.
                     this.app.broadcast('hardsync');

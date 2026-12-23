@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /// <reference types="vite/client" />
 import source from '../../../../redactor/dist/icon-picker.js?raw';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { renderIconInto } from './renderIcon.js';
 
 class RedactorDom {
@@ -36,7 +36,7 @@ it('keeps original public sprite IDs through Redactor output and restores curren
     new Function('Redactor', '$', 'Craft', 'document', source)(context.Redactor, context.$, context.Craft, document);
     const app = {
         cleaner: { addConvertRules: (_name: string, handler: typeof convert) => { convert = handler; }, addUnconvertRules: (_name: string, handler: typeof unconvert) => { unconvert = handler; } },
-        toolbar: { addButton: () => null }, editor: { getElement: () => new RedactorDom([editor]) },
+        toolbar: { addButton: () => null }, editor: { getElement: () => new RedactorDom([editor]) }, block: { format() {} },
         api() {}, selection: { restore() {} },
         insertion: { insertNode: (node: RedactorDom) => { editor.appendChild(node.get()); } },
         broadcast: (event: string) => {
@@ -74,7 +74,7 @@ const startPlugin = () => {
         Craft: { t: (_category: string, value: string) => value },
     };
     new Function('Redactor', '$', 'Craft', 'document', source)(context.Redactor, wrap, context.Craft, document);
-    plugin.init({ cleaner: { addConvertRules() {}, addUnconvertRules() {} }, toolbar: { addButton: () => null } });
+    plugin.init({ cleaner: { addConvertRules() {}, addUnconvertRules() {} }, toolbar: { addButton: () => null }, block: { format() {} } });
     plugin.start();
 
     return plugin;
@@ -178,7 +178,7 @@ it('marks existing inline image icons before Redactor prepares its image figures
     let html = '<p>Left <span class="icon-picker-redactor-icon"><img src="/badge.svg"></span> right</p><img src="/ordinary.jpg">';
     let rebuilds = 0;
     const app = {
-        source: {
+        block: { format() {} }, source: {
             getStartedContent: () => html,
             getElement: () => ({ val: (value: string) => { html = value; } }),
             rebuildStartedContent: () => { rebuilds++; },
@@ -194,4 +194,32 @@ it('marks existing inline image icons before Redactor prepares its image figures
     expect(rebuilds).toBe(1);
     expect(template.content.querySelector('p > span.non-editable > img')?.getAttribute('src')).toBe('/badge.svg');
     expect(template.content.querySelector('img[src="/ordinary.jpg"]')?.closest('.non-editable')).toBeNull();
+});
+
+it('protects the spans of icons from Redactor’s heading cleanup', () => {
+    let plugin: any;
+    const editor = document.createElement('div');
+    const Redactor = { add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } };
+    const Craft = { t: (_category: string, value: string) => value };
+    new Function('Redactor', '$', 'Craft', 'document', source)(Redactor, wrap, Craft, document);
+    // Redactor keeps `non-editable` spans when it changes a block to a heading
+    const format = vi.fn(() => Array.from(editor.querySelectorAll('span'), (span) => span.classList.contains('non-editable')));
+    const app = {
+        cleaner: { addConvertRules() {}, addUnconvertRules() {} }, toolbar: { addButton: () => null },
+        editor: { getElement: () => new RedactorDom([editor]) }, block: { format }, api() {}, selection: { restore() {} },
+        insertion: { insertNode: (node: RedactorDom) => { editor.appendChild(node.get()); } }, broadcast() {},
+    };
+    plugin.init(app);
+    // Redactor can stop a plugin before it has started, when a field that's set to click to edit is made read-only
+    plugin.stop();
+    plugin.start();
+    const modal = document.createElement('div');
+    modal.innerHTML = '<div class="ipui-icon-input-item"><div class="ipui-icon-input-svg"><span class="bi bi-alarm"></span></div></div>';
+    plugin.onmodal.iconPickerModal.insert.call(plugin, { $modalBody: new RedactorDom([modal]) }, null);
+
+    // The wrapper and the icon's own span are marked the way Redactor marks the spans it loads
+    expect(editor.querySelectorAll('span[data-redactor-span="true"]')).toHaveLength(2);
+
+    expect(app.block.format()).toEqual([true, true]);
+    expect(editor.querySelector('.non-editable')).toBeNull();
 });
