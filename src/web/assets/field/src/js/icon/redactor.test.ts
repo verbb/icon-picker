@@ -15,6 +15,8 @@ class RedactorDom {
         return this;
     }
 }
+// The Redactor classes that the plugin changes
+const classes: Record<string, any> = { 'input.delete': class {}, 'link.component': class {} };
 const wrap = (html: string) => {
     const template = document.createElement('template');
     template.innerHTML = html;
@@ -29,7 +31,7 @@ it('keeps original public sprite IDs through Redactor output and restores curren
     let saved = '';
     const editor = document.createElement('div');
     const context = {
-        Redactor: { add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } },
+        Redactor: { classes, add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } },
         $: wrap, document, console,
         Craft: { t: (_category: string, value: string) => value, IconPicker: { loadRedactorSpriteSheets: async () => ({ 'outline-sprites': 'current-namespace' }) } },
     };
@@ -38,7 +40,7 @@ it('keeps original public sprite IDs through Redactor output and restores curren
         cleaner: { addConvertRules: (_name: string, handler: typeof convert) => { convert = handler; }, addUnconvertRules: (_name: string, handler: typeof unconvert) => { unconvert = handler; } },
         toolbar: { addButton: () => null }, editor: { getElement: () => new RedactorDom([editor]) }, block: { format() {} },
         api() {}, selection: { restore() {} },
-        insertion: { insertNode: (node: RedactorDom) => { editor.appendChild(node.get()); } },
+        insertion: { insertNode: (node: RedactorDom) => [editor.appendChild(node.get())] },
         broadcast: (event: string) => {
             if (event === 'hardsync') {
                 const output = wrap(`<div>${editor.innerHTML}</div>`);
@@ -70,7 +72,7 @@ it('keeps original public sprite IDs through Redactor output and restores curren
 const startPlugin = () => {
     let plugin: any;
     const context = {
-        Redactor: { add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } },
+        Redactor: { classes, add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } },
         Craft: { t: (_category: string, value: string) => value },
     };
     new Function('Redactor', '$', 'Craft', 'document', source)(context.Redactor, wrap, context.Craft, document);
@@ -173,7 +175,7 @@ it('keeps a held Escape from closing the modal after it closes the picker', () =
 it('marks existing inline image icons before Redactor prepares its image figures', () => {
     let plugin: any;
     new Function('Redactor', 'document', 'Craft', source)({
-        add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; },
+        classes, add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; },
     }, document, { t: (_category: string, value: string) => value });
     let html = '<p>Left <span class="icon-picker-redactor-icon"><img src="/badge.svg"></span> right</p><img src="/ordinary.jpg">';
     let rebuilds = 0;
@@ -199,7 +201,7 @@ it('marks existing inline image icons before Redactor prepares its image figures
 it('protects the spans of icons from Redactor’s heading cleanup', () => {
     let plugin: any;
     const editor = document.createElement('div');
-    const Redactor = { add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } };
+    const Redactor = { classes, add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } };
     const Craft = { t: (_category: string, value: string) => value };
     new Function('Redactor', '$', 'Craft', 'document', source)(Redactor, wrap, Craft, document);
     // Redactor keeps `non-editable` spans when it changes a block to a heading
@@ -207,7 +209,7 @@ it('protects the spans of icons from Redactor’s heading cleanup', () => {
     const app = {
         cleaner: { addConvertRules() {}, addUnconvertRules() {} }, toolbar: { addButton: () => null },
         editor: { getElement: () => new RedactorDom([editor]) }, block: { format }, api() {}, selection: { restore() {} },
-        insertion: { insertNode: (node: RedactorDom) => { editor.appendChild(node.get()); } }, broadcast() {},
+        insertion: { insertNode: (node: RedactorDom) => [editor.appendChild(node.get())] }, broadcast() {},
     };
     plugin.init(app);
     // Redactor can stop a plugin before it has started, when a field that's set to click to edit is made read-only
@@ -226,12 +228,12 @@ it('protects the spans of icons from Redactor’s heading cleanup', () => {
 
 it('lets selected text that includes an icon be deleted, but not other non-editable content', () => {
     let plugin: any;
-    const Redactor = { add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } };
+    const Redactor = { classes, add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } };
     new Function('Redactor', '$', 'Craft', 'document', source)(Redactor, wrap, {}, document);
     let html = 'Some <span class="icon-picker-redactor-icon non-editable"><img src="star.svg"></span> text';
     // Redactor asks this before Backspace, Delete, Enter and typing, and ignores the key when it's true
     const selection = { hasNonEditable: () => true, isCollapsed: () => false, getHtml: () => html };
-    plugin.init({ selection, block: {} });
+    plugin.init({ selection, block: { format() {} }, cleaner: { addConvertRules() {}, addUnconvertRules() {} } });
 
     expect(selection.hasNonEditable()).toBe(false);
 
@@ -253,4 +255,63 @@ it('keeps an SVG icon on one line when a field is loaded, and puts back the symb
     expect(load(icon('<svg class="ip-sprite-sheet-a ip-sprite-symbol-bell"></svg>'))).toBe(icon('<svg class="ip-sprite-sheet-a ip-sprite-symbol-bell"><use href="#bell"></use></svg>'));
     expect(load(icon('<svg><text>x<tspan>a</tspan>\n<tspan>b</tspan></text></svg>'))).toBe(icon('<svg><text>x<tspan>a</tspan> <tspan>b</tspan></text></svg>'));
     expect(load('<table><tbody><tr><td>one\ntwo</td></tr></tbody></table>')).toContain('one\ntwo');
+});
+
+it('keeps icons as single objects in the editor, and saves nothing extra', () => {
+    let plugin: any;
+    const rules: Record<string, (wrapper: RedactorDom) => void> = {};
+    const setText = vi.fn();
+    classes['link.component'] = class { constructor(private node: HTMLElement) {} get() { return this.node; } text() { return this.node.textContent; } };
+    classes['link.component'].prototype._set_text = setText;
+    const Redactor = { classes, dom: (node: HTMLElement) => ({ closest: (selector: string) => ({ get: () => node.closest(selector) }) }), add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } };
+    new Function('Redactor', '$', 'Craft', 'document', source)(Redactor, wrap, {}, document);
+    plugin.init({
+        selection: {}, block: { format() {} },
+        cleaner: { addConvertRules: (_name: string, rule: typeof rules.convert) => { rules.convert = rule; }, addUnconvertRules: (_name: string, rule: typeof rules.unconvert) => { rules.unconvert = rule; } },
+    });
+    const editor = document.createElement('div');
+    const icon = '<span class="icon-picker-redactor-icon"><span class="bi bi-alarm"></span></span>';
+    const withText = icon.replace('</span></span>', ' on weekdays</span></span>');
+    editor.innerHTML = `<p>${icon}</p><p><a href="#">${icon}</a></p><p>${withText}</p>`;
+    const saved = editor.innerHTML;
+    rules.convert!(new RedactorDom([editor]));
+
+    const [alone, linked, text] = editor.querySelectorAll('.icon-picker-redactor-icon');
+    // It isn't empty, so Redactor doesn't remove it, and the caret has somewhere to go on both sides
+    expect(alone!.getAttribute('contenteditable')).toBe('false');
+    expect(alone!.textContent).toBe('\u2060');
+    expect([alone!.previousSibling?.textContent, alone!.nextSibling?.textContent]).toEqual(['\uFEFF', '\uFEFF']);
+    expect(linked!.nextSibling).toBeNull();
+    expect(linked!.parentElement!.nextSibling?.textContent).toBe('\uFEFF');
+    expect(text!.hasAttribute('contenteditable')).toBe(false);
+
+    // Changing only a link's address keeps the icon in it
+    const link = new classes['link.component'](editor.querySelector('a'));
+    link._set_text('\u2060');
+    expect(setText).not.toHaveBeenCalled();
+    link._set_text('Call us');
+    expect(setText).toHaveBeenCalledWith('Call us');
+
+    // The caret goes to the end of an icon that's clicked, but can stay in text that was saved inside one
+    document.body.append(editor);
+    editor.className = 'redactor-in';
+    const click = (node: Node) => {
+        window.getSelection()!.setBaseAndExtent(node, 0, node, 0);
+        plugin.onclick();
+        return window.getSelection()!.focusNode;
+    };
+    expect(alone!.contains(click(alone!.firstChild!))).toBe(false);
+    expect(text!.contains(click(text!.firstChild!.firstChild!))).toBe(true);
+    editor.remove();
+
+    // Backspace works beside an SVG icon, but not beside other content that can't be edited
+    const input = new classes['input.delete']();
+    expect(input._isNonEditable(wrap('<span class="icon-picker-redactor-icon non-editable"></span>').get())).toBe(false);
+    expect(input._isNonEditable(wrap('<span class="non-editable"></span>').get())).toBe(true);
+
+    // Redactor takes out U+FEFF itself. Some edits leave the other character behind without its icon.
+    editor.className = '';
+    editor.append('\u2060');
+    rules.unconvert!(new RedactorDom([editor]));
+    expect(editor.innerHTML.replace(/\uFEFF/g, '').replace(' class=""', '')).toBe(saved);
 });

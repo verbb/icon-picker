@@ -9,7 +9,7 @@
             this.spriteNamespaces = {};
 
             // Redactor removes plain spans from a block that's changed to a heading, which would take the icon with them.
-            // It keeps spans with this class, but wouldn't let text around the icon be deleted if they always had it.
+            // It keeps spans with this class. Adding it only for the change keeps it out of the saved content.
             var format = app.block.format;
             app.block.format = function() {
                 var spans = Array.from(app.editor.getElement().get().querySelectorAll('.icon-picker-redactor-icon, .icon-picker-redactor-icon span')).filter(function(span) {
@@ -23,6 +23,27 @@
                 }
             };
 
+            // Icons are single objects in the editor, so that what's typed beside one doesn't go inside it. None of this is saved.
+            app.cleaner.addConvertRules('icon-picker-icons', function($wrapper) {
+                $wrapper.get().querySelectorAll('.icon-picker-redactor-icon').forEach(function(icon) {
+                    // Text that was saved inside an icon has to stay editable
+                    if (icon.textContent.trim().length > 2) return;
+                    this.lockIcon(icon);
+                    // Somewhere for the caret to go, which is after the link when the icon ends one
+                    var last = !icon.nextSibling && icon.parentNode.tagName === 'A' ? icon.parentNode : icon;
+                    if (icon.previousSibling?.nodeType !== 3) icon.before('\uFEFF');
+                    if (last.nextSibling?.nodeType !== 3) last.after('\uFEFF');
+                }.bind(this));
+            }.bind(this));
+            app.cleaner.addUnconvertRules('icon-picker-icons', function($wrapper) {
+                var root = $wrapper.get();
+                root.querySelectorAll('.icon-picker-redactor-icon').forEach(function(icon) { icon.removeAttribute('contenteditable'); });
+                // Changing a link's text or clearing formats can leave the character behind without its icon
+                if (!this.lockedIcons) return;
+                var texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+                while (texts.nextNode()) texts.currentNode.data = texts.currentNode.data.replace(/\u2060/g, '');
+            }.bind(this));
+
             // Redactor ignores keys that would change a selection with a `non-editable` element. Icons only have the class so
             // they load correctly, so let selected text that includes one be deleted or typed over.
             app.selection.hasNonEditable = function() {
@@ -30,6 +51,18 @@
                 var template = document.createElement('template');
                 template.innerHTML = this.getHtml();
                 return !!template.content.querySelector('.non-editable:not(.icon-picker-redactor-icon)');
+            };
+            // The same goes for Backspace and Delete next to one
+            $R.classes['input.delete'].prototype._isNonEditable = function(node) {
+                return !!$R.dom(node).closest('.non-editable:not(.icon-picker-redactor-icon)').get();
+            };
+
+            // Setting a link's text replaces everything in the link, so leave text that hasn't changed or its icons are lost
+            var link = $R.classes['link.component'].prototype;
+            link.replaceText = link.replaceText || link._set_text;
+            link._set_text = function(text) {
+                var clean = function(value) { return value.replace(/[\uFEFF\u2060]/g, '').trim(); };
+                if (!this.get().querySelector('.icon-picker-redactor-icon') || clean(text) !== clean(this.text())) this.replaceText(text);
             };
         },
 
@@ -86,6 +119,14 @@
             window.addEventListener('keyup', this.escapeKeyUp, true);
         },
 
+        onclick: function() {
+            this.leaveIcon();
+        },
+
+        onkeyup: function() {
+            if (window.getSelection().isCollapsed) this.leaveIcon();
+        },
+
         onstarted: function() {
             this.loadSpritePreviews();
         },
@@ -95,6 +136,29 @@
             if (this.readyHandler) document.removeEventListener('icon-picker-ready', this.readyHandler);
             window.removeEventListener('keydown', this.escapeKeyDown, true);
             window.removeEventListener('keyup', this.escapeKeyUp, true);
+        },
+
+        // Clicking an icon or pressing End can leave the caret inside it, where typing does nothing, and a double click can
+        // select what's inside it
+        leaveIcon: function() {
+            var selection = window.getSelection();
+            if (!selection.rangeCount) return;
+            var range = selection.getRangeAt(0).cloneRange();
+            var find = function(node) { return (node.closest ? node : node.parentElement)?.closest('.redactor-in .icon-picker-redactor-icon[contenteditable="false"]'); };
+            var start = find(range.startContainer);
+            var end = find(range.endContainer);
+            if (!start && !end) return;
+            if (end) range.setEndAfter(end);
+            if (start && !selection.isCollapsed) range.setStartBefore(start);
+            else if (start) range.collapse(false);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        },
+
+        lockIcon: function(icon) {
+            this.lockedIcons = true;
+            icon.setAttribute('contenteditable', 'false');
+            if (!icon.textContent.includes('\u2060')) (icon.querySelector('span') || icon).append('\u2060');
         },
 
         repairIcons: function(root) {
@@ -245,7 +309,8 @@
                     [wrapper].concat(Array.from(wrapper.querySelectorAll('span'))).forEach(function(span) {
                         span.setAttribute('data-redactor-span', 'true');
                     });
-                    this.app.insertion.insertNode(node);
+                    // Redactor inserts a copy of the node
+                    this.lockIcon(this.app.insertion.insertNode(node)[0]);
                     // Serialize public symbol IDs before an immediately following form save.
                     this.app.broadcast('hardsync');
                     this.loadSpritePreviews();

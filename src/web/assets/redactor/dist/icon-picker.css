@@ -20,6 +20,12 @@
     height: 100%;
 }
 
+/* The control panel makes these blocks, which puts the character added in the editor on a line below */
+.icon-picker-redactor-icon svg,
+.icon-picker-redactor-icon img {
+    display: inline;
+}
+
 #icon-picker-modal {
     position: relative;
     width: 100%;

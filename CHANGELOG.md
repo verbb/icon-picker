@@ -9,6 +9,9 @@
 - Fixed SVG Sprite and Feather icons in Redactor tables being lost when an entry was opened and saved again.
 - Fixed Redactor removing icons from headings when pressing Backspace or Delete, or when changing a paragraph with an icon to a heading.
 - Fixed SVG Sprite and Feather icons in Redactor fields showing XML text beside them after an entry was autosaved, saved on another site or duplicated. Resave affected entries to remove text that’s already there.
+- Fixed text typed beside an icon in Redactor fields being added inside the icon.
+- Fixed icons from CSS icon sets, such as Bootstrap Icons, being removed from a list item or paragraph with no text when pressing Enter or adding a table in Redactor.
+- Fixed not being able to link an icon on its own in Redactor fields.
 - Fixed not being able to delete or type over text that includes an SVG icon in Redactor fields.
 - Fixed SVG icons in Redactor content being shown very large in entry revisions.
 - Fixed the picker showing no icons at all when one of a field’s icon sets, such as a Font Awesome Kit, couldn’t be loaded.
