@@ -35,6 +35,7 @@
 - Fixed Web Font icon sets loaded from an icons filesystem failing in dev mode when **Icons Path** was blank or couldn’t be created.
 - Fixed the control panel failing to load in dev mode when **Icons Path** pointed to a folder that couldn’t be created.
 - Fixed icon set edit pages failing to load when the **Icons Path** folder didn’t exist.
+- Fixed Feed Me updating every element with a mapped Icon Picker field on each run, even when nothing had changed.
 - Fixed renaming or deleting an icon set failing with a memory error on sites with a lot of content.
 - Fixed a missing sprite sheet making every page that loads it request the site itself, which could use up every PHP worker when the 404 page loads the same sheet.
 

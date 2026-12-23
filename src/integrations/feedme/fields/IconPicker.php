@@ -6,9 +6,6 @@ use verbb\iconpicker\fields\IconPickerField;
 use verbb\iconpicker\iconsets\Ionicons;
 use verbb\iconpicker\models\Icon;
 
-use Craft;
-use craft\helpers\Json;
-
 use craft\feedme\base\Field;
 use craft\feedme\base\FieldInterface;
 
@@ -33,7 +30,7 @@ class IconPicker extends Field implements FieldInterface
     // Public Methods
     // =========================================================================
 
-    public function parseField(): string
+    public function parseField(): array|string
     {
         $value = $this->fetchValue();
 
@@ -48,11 +45,13 @@ class IconPicker extends Field implements FieldInterface
 
             foreach ($iconSet->icons as $icon) {
                 if ($icon->value === $iconValue) {
-                    return Json::encode($icon->serializeValueForDb());
+                    // Feed Me compares this with the field's stored value to skip unchanged elements, so it has to be the same array
+                    return $icon->serializeValueForDb();
                 }
             }
         }
 
-        return '';
+        // An element without an icon stores an array of empty values, so return the same when the feed is to clear it
+        return !empty($this->feed['setEmptyValues']) ? (new Icon())->serializeValueForDb() : '';
     }
 }

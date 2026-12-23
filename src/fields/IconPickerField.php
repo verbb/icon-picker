@@ -249,6 +249,9 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
         // other key would be applied to the model as configuration, including behaviours and event handlers.
         $value = array_intersect_key($value, array_flip(['value', 'iconSet', 'iconSetHandle', 'iconSetUid', 'type', 'label', 'keywords']));
 
+        // Feed Me merges the icons when a Matrix block in a feed has more than one for the same field. Use the last one.
+        $value = array_map(fn($property) => is_array($property) ? end($property) : $property, $value);
+
         // Reject path traversal / absolute escapes in the stored relative value.
         if (isset($value['value']) && is_string($value['value']) && !$this->_isSafeIconValue($value['value'], $value['type'] ?? null)) {
             $value['value'] = '';
