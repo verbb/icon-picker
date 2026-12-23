@@ -50,3 +50,20 @@ it('maps Material Icons fallback names to their Unicode values across font versi
         expect($names[$codepoint] ?? null)->toBe($name);
     }
 });
+
+it('lists icons above U+FFFF once, without repeating icons that also have a lower code point', function() {
+    $settings = IconPicker::$plugin->getSettings();
+    $previous = $settings->iconSetsPath;
+    $settings->iconSetsPath = dirname(__DIR__) . '/fixtures';
+
+    try {
+        // U+E000 is `low` and U+F0001 is `high`. U+F0002 is a second code point for `low`
+        $source = new WebFont(['handle' => 'highIcons' . bin2hex(random_bytes(4)), 'fontFile' => 'high-icons.ttf']);
+        $source->fetchIcons();
+
+        expect(array_column($source->icons, 'value'))->toBe(['low:57344', 'high:983041'])
+            ->and($source->icons[1]->getGlyph())->toBe('&#xf0001;');
+    } finally {
+        $settings->iconSetsPath = $previous;
+    }
+});

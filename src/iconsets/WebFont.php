@@ -13,6 +13,7 @@ use craft\helpers\Json;
 use Throwable;
 
 use FontLib\Font;
+use FontLib\TrueType\File as FontFile;
 
 class WebFont extends IconSet
 {
@@ -266,7 +267,7 @@ class WebFont extends IconSet
             $font->parse();
 
             if ($font) {
-                $glyphs = $font->getUnicodeCharMap();
+                $glyphs = $this->_getFontCharMap($font);
                 $names = $font->getData('post', 'names');
                 $materialNames = null;
 
@@ -296,4 +297,28 @@ class WebFont extends IconSet
         return $items;
     }
 
+    /**
+     * Returns the font's code point → glyph map. `getUnicodeCharMap()` only reads one of the font's tables, usually the one
+     * that stops at U+FFFF, while fonts such as Material Design Icons keep all of their icons above that in another.
+     */
+    private function _getFontCharMap(FontFile $font): array
+    {
+        $map = $font->getUnicodeCharMap() ?? [];
+        // Some fonts, such as Font Awesome 6, repeat icons at a second code point, so only add glyphs the first table doesn’t list
+        $listed = array_flip($map);
+
+        foreach ($font->getData('cmap', 'subtables') as $subtable) {
+            if ($subtable['platformID'] !== 0 && ($subtable['platformID'] !== 3 || $subtable['platformSpecificID'] !== 10)) {
+                continue;
+            }
+
+            foreach ($subtable['glyphIndexArray'] ?? [] as $id => $glyphIndex) {
+                if (!isset($map[$id]) && !isset($listed[$glyphIndex])) {
+                    $map[$id] = $glyphIndex;
+                }
+            }
+        }
+
+        return $map;
+    }
 }
