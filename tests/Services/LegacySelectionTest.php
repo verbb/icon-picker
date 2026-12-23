@@ -160,3 +160,43 @@ it('leaves legacy selections unlinked, without failing, when a catalog the field
         rmdir($root);
     }
 });
+
+it('links selections that kept the handle an icon set had before it was changed, but not a deleted set’s', function() {
+    $root = sys_get_temp_dir() . '/legacy-selection-' . bin2hex(random_bytes(4));
+    mkdir($root);
+    file_put_contents($root . '/regular-sprites.svg', '<svg xmlns="http://www.w3.org/2000/svg"><symbol id="bell" viewBox="0 0 24 24"><path d="M3 3h18v18H3z"/></symbol></svg>');
+    $settings = IconPicker::$plugin->getSettings();
+    $previous = [$settings->iconSetsPath, $settings->iconSetsUrl];
+    $settings->iconSetsPath = $root;
+    $settings->iconSetsUrl = 'https://example.test/icons';
+    $service = IconPicker::$plugin->getIconSets();
+    $suffix = bin2hex(random_bytes(4));
+    $renamed = new SvgSprite(['name' => 'Renamed', 'handle' => 'legacyNew' . $suffix, 'spriteFile' => 'regular-sprites.svg']);
+    $deleted = new SvgSprite(['name' => 'Deleted', 'handle' => 'legacyGone' . $suffix, 'spriteFile' => 'regular-sprites.svg']);
+
+    try {
+        expect($service->saveIconSet($renamed))->toBeTrue()
+            ->and($service->saveIconSet($deleted))->toBeTrue()
+            ->and($service->deleteIconSet($deleted))->toBeTrue();
+
+        $field = new IconPickerField(['handle' => 'legacyHandle', 'iconSets' => [$renamed->uid]]);
+        $value = ['type' => 'sprite', 'value' => 'bell', 'iconSet' => 'regular'];
+
+        // 3.0.1 to 3.0.16 stored the handle without a UID, and didn't update it when the set's handle changed
+        $icon = $field->normalizeValue($value + ['iconSetHandle' => 'legacyOld' . $suffix]);
+
+        expect($icon->iconSetUid)->toBe($renamed->uid)
+            ->and($icon->serializeValueForDb()['iconSetHandle'])->toBe($renamed->handle)
+            ->and($icon->getCpSpriteId())->toBe($renamed->getSpriteNamespace() . '-bell');
+
+        expect($field->normalizeValue($value + ['iconSetHandle' => 'legacyGone' . $suffix])->iconSetUid)->toBeNull();
+    } finally {
+        if ($renamed->id) {
+            $service->deleteIconSet($renamed);
+        }
+
+        [$settings->iconSetsPath, $settings->iconSetsUrl] = $previous;
+        unlink($root . '/regular-sprites.svg');
+        rmdir($root);
+    }
+});

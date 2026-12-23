@@ -54,6 +54,7 @@ class IconSets extends Component
     private ?array $_preloadedIconSets = null;
     private array $_preloadedResources = [];
     private array $_catalogIndexes = [];
+    private ?array $_deletedHandles = null;
 
 
     // Public Methods
@@ -113,6 +114,16 @@ class IconSets extends Component
     public function getIconSetByHandle(string $handle): ?IconSetInterface
     {
         return ArrayHelper::firstWhere($this->getAllIconSets(), 'handle', $handle, true);
+    }
+
+    /**
+     * Returns whether a deleted icon set had the handle.
+     */
+    public function isDeletedHandle(string $handle): bool
+    {
+        $this->_deletedHandles ??= IconSetRecord::findTrashed()->select(['handle'])->column();
+
+        return in_array($handle, $this->_deletedHandles, true);
     }
 
     public function getIconSetsForField(Field $field): array
@@ -297,6 +308,7 @@ class IconSets extends Component
         $this->_clearIconSetCache($previousHandle);
         $this->_clearIconSetCache($iconSetRecord->handle);
         $this->_iconSets = null;
+        $this->_deletedHandles = null;
 
         $iconSet = $this->getIconSetById($iconSetRecord->id);
         $iconSet->afterSave($isNewIconSet);
@@ -422,6 +434,7 @@ class IconSets extends Component
         // A later set may reuse this handle.
         $this->_clearIconSetCache($iconSetRecord->handle);
         $this->_iconSets = null;
+        $this->_deletedHandles = null;
 
         // Fire an 'afterDeleteIconSet' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_DELETE_ICON_SET)) {

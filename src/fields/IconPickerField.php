@@ -257,7 +257,7 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
         $icon = new Icon($value);
 
         // Front-end output only uses the stored value, so spare site requests the cost of loading catalogs
-        if ($icon->value && $icon->type !== Icon::TYPE_SVG && !$icon->iconSetUid && !$icon->iconSetHandle && !Craft::$app->getRequest()->getIsSiteRequest()) {
+        if ($icon->value && $icon->type !== Icon::TYPE_SVG && !$icon->iconSetUid && !Craft::$app->getRequest()->getIsSiteRequest()) {
             $this->_linkLegacyIcon($icon);
         }
 
@@ -427,12 +427,18 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
     }
 
     /**
-     * Selections saved before 3.0.1 don't record their icon set, which sprite, font and CSS previews need. Link one to
-     * the field's icon set whose catalog has it, when exactly one does. Saving the element then stores the link.
+     * Selections saved before 3.0.1 don't record their icon set, which sprite, font and CSS previews need. Until 3.1.0,
+     * changing an icon set's handle also left its selections with the old one. Link one to the field's icon set whose
+     * catalog has it, when exactly one does. Saving the element then stores the link.
      */
     private function _linkLegacyIcon(Icon $icon): void
     {
         $iconSetsService = IconPicker::$plugin->getIconSets();
+
+        // A deleted icon set's selections must not move to another set that happens to have the same icon
+        if ($icon->iconSetHandle && $iconSetsService->isDeletedHandle($icon->iconSetHandle)) {
+            return;
+        }
 
         // "All" means the enabled sets, as in getIconSetsForField(). Selected sets count even when disabled, since saved
         // values can predate disabling.
