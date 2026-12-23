@@ -10,6 +10,7 @@ import { ref } from 'lit/directives/ref.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import '@lit-labs/virtualizer';
 import { flow } from '@lit-labs/virtualizer/layouts/flow.js';
+import type { RangeChangedEvent } from '@lit-labs/virtualizer/events.js';
 import type { LitVirtualizer } from '@lit-labs/virtualizer/LitVirtualizer.js';
 
 import { loadEach, loadFonts, loadScripts, loadSpriteSheets } from '../icon/loadResources.js';
@@ -761,9 +762,26 @@ export class IconPickerInput {
             (event) => this.onGridKeydown(event as KeyboardEvent),
             true,
         );
+        // Capture so this runs before the virtualizer removes the rows that have scrolled away.
+        virtualizer.addEventListener('rangeChanged', (event) => this.keepGridFocus(event), true);
         this.pane.appendChild(virtualizer);
         this.virtualizer = virtualizer;
         this.syncVirtualizerLayout();
+    }
+
+    /** Hold focus on the grid when the focused icon scrolls away, so the arrow keys carry on from that icon. */
+    private keepGridFocus({ first, last }: RangeChangedEvent): void {
+        const focused = document.activeElement as HTMLElement | null;
+        const index = Number(focused?.dataset.gridIndex ?? -1);
+        if (!this.virtualizer?.contains(focused) || index < 0) {
+            return;
+        }
+
+        const row = this.rowPositions.rowOfIndex[index];
+        if (row < first || row > last) {
+            this.virtualizer.tabIndex = -1;
+            this.virtualizer.focus({ preventScroll: true });
+        }
     }
 
     private onGridKeydown(event: KeyboardEvent): void {
@@ -956,7 +974,9 @@ export class IconPickerInput {
         }
 
         if (this.rowSource !== items || this.gridCols !== cols) {
-            const restoreFocus = this.open && this.virtualizer.contains(document.activeElement);
+            // The grid itself has focus when the focused icon has scrolled away (see keepGridFocus).
+            const focused = document.activeElement;
+            const restoreFocus = this.open && focused !== this.virtualizer && this.virtualizer.contains(focused);
             // Different icons, such as search results, start from the top. A resize keeps its place.
             if (this.rowSource !== items) {
                 this.virtualizer.scrollTop = 0;

@@ -414,3 +414,30 @@ it('keeps data-value in step with the selection, so a picker mounted from copied
     picker.destroy();
     remounted.destroy();
 });
+
+it('keeps the arrow keys working when the focused icon scrolls away', () => {
+    const { picker } = mount();
+    const state = picker as unknown as GridState;
+    state.icons = Array.from({ length: 40 }, (_item, index) => ({ type: 'svg', value: `/arrow-${index}.svg`, label: `arrow ${index}` }));
+    state.catalogLoaded = true;
+    state.open = true;
+    state.refreshPane();
+    const grid = state.virtualizer;
+    grid.scrollToIndex = vi.fn();
+    const icon = document.createElement('button');
+    icon.className = 'ipui-icon-wrap';
+    icon.dataset.gridIndex = '0';
+    grid.append(icon);
+    icon.focus();
+
+    // The virtualizer sends this just before it removes the rows outside the range
+    grid.dispatchEvent(Object.assign(new Event('rangeChanged'), { first: 0, last: 5 }));
+    expect(document.activeElement).toBe(icon);
+    grid.dispatchEvent(Object.assign(new Event('rangeChanged'), { first: 3, last: 8 }));
+    icon.remove();
+    expect(document.activeElement).toBe(grid);
+
+    grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(state.activeGridIndex).toBe(1);
+    picker.destroy();
+});
