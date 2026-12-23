@@ -54,7 +54,8 @@ it('loads saved selection resources independently of available choices', functio
             }
 
             expect(array_column($data['fonts'], 'iconSetName', 'iconSetHandle'))->toHaveKey($source->handle, 'Saved resources');
-            expect(array_column($data['icons'], 'value'))->not->toContain($value);
+            expect(array_column($data['icons'], 'value'))->not->toContain($value)
+                ->and($data['cssAttributes'])->toHaveKey($source->handle, 'class');
         }
         $input = Craft::$app->getRequest()->getBodyParams();
         $unsaved = ['fieldId' => $field->id, 'siteId' => $global->siteId, 'context' => Craft::$app->getSecurity()->hashData(json_encode([

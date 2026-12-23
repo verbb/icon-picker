@@ -91,6 +91,8 @@ export class IconPickerInput {
     private scrollToTopOnShow = false;
     private search = '';
     private cssAttribute = 'class';
+    /** Each set's own attribute, by handle. The selected icon can come without it, when its set hadn't been loaded. */
+    private cssAttributes: Record<string, string> = {};
     private isFetching = false;
     private isPreloadFetching = false;
     private requestFailed = false;
@@ -511,7 +513,8 @@ export class IconPickerInput {
             } else {
                 this.chipSpinner.hidden = true;
                 this.chipPreview.hidden = false;
-                renderIconInto(this.chipPreview, this.selected, this.cssAttribute);
+                const cssAttribute = this.cssAttributes[this.selected.iconSetHandle ?? ''] ?? this.selected.cssAttribute;
+                renderIconInto(this.chipPreview, { ...this.selected, cssAttribute }, this.cssAttribute);
             }
         }
 
@@ -1134,6 +1137,7 @@ export class IconPickerInput {
             if (payload.cssAttribute) {
                 this.cssAttribute = payload.cssAttribute;
             }
+            Object.assign(this.cssAttributes, payload.cssAttributes);
 
             const failed = (await Promise.all([
                 loadEach(payload.spriteSheets, loadSpriteSheets),

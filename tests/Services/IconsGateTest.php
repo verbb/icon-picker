@@ -107,6 +107,7 @@ describe('IconsController access boundary', function() {
                 'spriteSheets' => [],
                 'scripts' => [],
                 'failedIconSets' => [],
+                'cssAttributes' => [],
                 'showSetHeadings' => false,
             ]);
         } finally {
@@ -153,6 +154,7 @@ describe('IconsController access boundary', function() {
                 'spriteSheets' => [],
                 'scripts' => [],
                 'failedIconSets' => [],
+                'cssAttributes' => [],
                 'showSetHeadings' => false,
             ]);
         } finally {
@@ -209,6 +211,7 @@ describe('IconsController access boundary', function() {
                 'spriteSheets' => [],
                 'scripts' => [],
                 'failedIconSets' => [],
+                'cssAttributes' => [],
                 'showSetHeadings' => false,
             ]);
         } finally {

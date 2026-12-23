@@ -156,6 +156,7 @@ class IconsController extends Controller
             'spriteSheets' => [],
             'scripts' => [],
             'failedIconSets' => [],
+            'cssAttributes' => [],
         ];
 
         $iconSets = IconPicker::$plugin->getIconSets()->getIconSetsForField($field);
@@ -198,6 +199,7 @@ class IconsController extends Controller
             $json['spriteSheets'] = array_merge($json['spriteSheets'], $this->_getResourcesWithSource($iconSet->getSpriteSheets(), $iconSet));
             $json['scripts'] = array_merge($json['scripts'], $this->_getResourcesWithSource($iconSet->scripts, $iconSet));
             $json['cssAttribute'] = $iconSet->cssAttribute;
+            $json['cssAttributes'][$iconSet->handle] = $iconSet->cssAttribute;
         }
 
         // Saved choices still need their resources after available sets/styles are narrowed.
@@ -221,6 +223,8 @@ class IconsController extends Controller
                 foreach ($savedResources as $key => $resources) {
                     $json[$key] = array_merge($json[$key], $this->_getResourcesWithSource($resources, $source));
                 }
+
+                $json['cssAttributes'][$source->handle] = $source->cssAttribute;
             }
         }
 

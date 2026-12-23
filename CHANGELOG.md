@@ -10,6 +10,7 @@
 - Fixed element indexes and entry pages failing when a saved icon’s custom icon set couldn’t be loaded.
 - Fixed SVG Sprite icons not showing in Matrix cards, relation field chips and cards, revisions and read-only entries.
 - Fixed SVG Sprite and Feather icons showing a blank preview in the control panel after upgrading, when their icon set’s handle was changed in Icon Picker 3.0.
+- Fixed saved icons being blank in the field when a custom icon set sets `cssAttribute` in `fetchIcons()` and returns `false` from `hasIconDisplayValues()`.
 - Fixed css.gg icons being squashed in the field, cards, element indexes and read-only fields.
 - Fixed entries with many saved sprite, font or CSS icons sending a separate request for each one when opened, which held up other requests such as saving a draft.
 - Fixed picker searches starting at the end of the results after scrolling.

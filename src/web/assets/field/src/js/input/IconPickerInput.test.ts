@@ -489,3 +489,13 @@ it('follows the reading direction with the left and right arrow keys', () => {
     expect([press('ArrowLeft'), press('ArrowRight'), press('ArrowRight'), press('ArrowRight')]).toEqual([2, 1, 0, 0]);
     picker.destroy();
 });
+
+it('draws the saved icon with its own set’s attribute once its resources have loaded', async () => {
+    const { root, picker } = mount();
+    const state = picker as unknown as { selected: unknown; fetchIcons(options: { preload: boolean }): Promise<void> };
+    state.selected = { type: 'css', value: 'logo', label: 'logo', displayValue: 'logo', iconSetHandle: 'brand', cssAttribute: 'class' };
+    vi.mocked(Craft.sendActionRequest).mockResolvedValue({ data: { inputs: [{ cssAttribute: 'class', cssAttributes: { brand: 'data-brand', other: 'class' } }] } });
+    await state.fetchIcons({ preload: true });
+    expect(root.querySelector('.ipui-icon-input-svg')?.innerHTML).toBe('<span data-brand="logo"></span>');
+    picker.destroy();
+});
