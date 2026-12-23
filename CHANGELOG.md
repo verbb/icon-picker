@@ -6,6 +6,7 @@
 - `craft.iconPicker.spritesheet()` now reads sprite sheets on the site’s own host from the web root, rather than requesting them from **Icons URL**. Sheets on another host, such as a CDN, are still requested.
 
 ### Fixed
+- Fixed icon, font and sprite sheet URLs including the site’s subfolder twice when **Icons Filesystem** uses a filesystem with a root-relative **Base URL**.
 - Fixed Web Font icon sets loaded from an icons filesystem failing in dev mode when **Icons Path** was blank or couldn’t be created.
 - Fixed renaming or deleting an icon set failing with a memory error on sites with a lot of content.
 - Fixed a missing sprite sheet making every page that loads it request the site itself, which could use up every PHP worker when the 404 page loads the same sheet.

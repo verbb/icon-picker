@@ -80,6 +80,11 @@ class IconPickerHelper
         // base path or `index.php?p=`, but it keeps the web root's own path when Craft is installed in a subfolder.
         $webPath = rtrim((string)parse_url((string)Craft::getAlias('@web', false), PHP_URL_PATH), '/');
 
+        // A filesystem's root-relative URL already includes any subfolder, as Craft's own file URLs for it do
+        if (IconFilesystem::isEnabled() && str_starts_with($url, '/')) {
+            $webPath = '';
+        }
+
         return UrlHelper::hostInfo(UrlHelper::baseSiteUrl()) . $webPath . '/' . ltrim($url, '/');
     }
 

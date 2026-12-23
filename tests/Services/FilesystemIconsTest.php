@@ -227,6 +227,35 @@ it('indexes filesystem web fonts without using the local folder', function() {
     }
 });
 
+it('uses a root-relative filesystem URL as is on subfolder installs', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture([
+        'icons/brands/arrow.svg' => '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+    ]);
+
+    // Change the instance the plugin uses, which is the filesystem service's own copy
+    $fs = IconPicker::$plugin->getSettings()->getIconSetsFs();
+    $site = Craft::$app->getSites()->getCurrentSite();
+    $previous = [$site->getBaseUrl(false), Craft::getAlias('@web', false), $fs->url];
+
+    try {
+        Craft::setAlias('@web', 'https://example.test/sub');
+        $site->setBaseUrl('https://example.test/sub/');
+
+        // Craft serves this filesystem's files from `/sub/storage/...`, so icons must use the same URL
+        $fs->url = '/sub/storage';
+        expect(IconPickerHelper::getUrlForPath('brands/arrow.svg'))->toBe('https://example.test/sub/storage/icons/brands/arrow.svg')
+            ->and((new Icon(['type' => Icon::TYPE_SVG, 'value' => '/brands/arrow.svg']))->getUrl())->toBe('https://example.test/sub/storage/icons/brands/arrow.svg');
+
+        $fs->url = '@web/storage';
+        expect(IconPickerHelper::getUrlForPath('brands/arrow.svg'))->toBe('https://example.test/sub/storage/icons/brands/arrow.svg');
+    } finally {
+        $site->setBaseUrl($previous[0]);
+        Craft::setAlias('@web', $previous[1] === false ? null : $previous[1]);
+        $fs->url = $previous[2];
+        $restore();
+    }
+});
+
 it('validates the filesystem setting and only requires the local folder without one', function() {
     [$fs, $root, $restore] = iconFilesystemFixture([], false);
     $settings = IconPicker::$plugin->getSettings();
