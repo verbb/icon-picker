@@ -6,6 +6,7 @@
 - `craft.iconPicker.spritesheet()` now reads sprite sheets on the site’s own host from the web root, rather than requesting them from **Icons URL**. Sheets on another host, such as a CDN, are still requested.
 
 ### Fixed
+- Fixed icon sets that were disabled before Icon Picker 3.1.0 showing as enabled.
 - Fixed Web Font and SVG Sprite icon sets having no icons when their file name contains square brackets, such as a variable font’s `[FILL,GRAD,opsz,wght]`.
 - Fixed a metadata JSON file with a syntax error or a byte order mark breaking the icon picker and element indexes for every icon set in a field.
 - Fixed a subfolder whose name isn’t valid UTF-8 in an SVG Folder icon set breaking the icon picker and element indexes for every icon set in a field.
