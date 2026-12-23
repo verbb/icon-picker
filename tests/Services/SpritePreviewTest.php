@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use craft\elements\Entry;
+use craft\helpers\Html;
 use verbb\iconpicker\IconPicker;
 use verbb\iconpicker\fields\IconPickerField;
 use verbb\iconpicker\iconsets\SvgSprite;
@@ -26,6 +27,12 @@ it('keeps element previews usable when a spritesheet URL is unavailable', functi
         $field = new IconPickerField(['handle' => 'previewIcon']);
         expect($field->getThumbHtml($icon, new Entry(), 40))->toContain('href="#' . $icon->getCpSpriteId() . '"');
         expect($field->getPreviewHtml($icon, new Entry()))->toContain('href="#' . $icon->getCpSpriteId() . '"');
+
+        // Cards, chips and read-only fields are rendered inside a namespace, but the sheet isn't
+        foreach ([$field->getThumbHtml($icon, new Entry(), 40), $field->getPreviewHtml($icon, new Entry()), $field->getStaticHtml($icon, new Entry())] as $html) {
+            preg_match_all('/href="([^"]*)"/', Html::namespaceHtml($html, 'fields'), $matches);
+            expect(array_unique($matches[1]))->toBe(['#' . $icon->getCpSpriteId()]);
+        }
     } finally {
         if ($set->id) {
             $sets->deleteIconSet($set);

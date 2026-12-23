@@ -578,7 +578,10 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
 
         if ($value->type === Icon::TYPE_SPRITE) {
             $spriteId = Html::encode($value->getCpSpriteId());
-            $iconHtml = '<svg viewBox="0 0 1000 1000"><use xlink:href="#' . $spriteId . '" href="#' . $spriteId . '" /></svg>';
+
+            // The sheet is added to the page outside the field, so its IDs aren't namespaced. Craft namespaces every local
+            // `href` in a field's HTML, but only the `xlink:href`s whose target is in that HTML, so `href` can't be used here.
+            $iconHtml = '<svg viewBox="0 0 1000 1000"><use xlink:href="#' . $spriteId . '" /></svg>';
 
             return Html::tag('div', $iconHtml, ['class' => 'cp-icon']);
         }
