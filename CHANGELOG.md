@@ -13,6 +13,8 @@
 - Fixed the picker showing an icon set’s old icons after switching **Icons Filesystem** or **Filesystem Subpath** back, when the set was edited in between.
 - Fixed icon, font and sprite sheet URLs including the site’s subfolder twice when **Icons Filesystem** uses a filesystem with a root-relative **Base URL**.
 - Fixed Web Font icon sets loaded from an icons filesystem failing in dev mode when **Icons Path** was blank or couldn’t be created.
+- Fixed the control panel failing to load in dev mode when **Icons Path** pointed to a folder that couldn’t be created.
+- Fixed icon set edit pages failing to load when the **Icons Path** folder didn’t exist.
 - Fixed renaming or deleting an icon set failing with a memory error on sites with a lot of content.
 - Fixed a missing sprite sheet making every page that loads it request the site itself, which could use up every PHP worker when the 404 page loads the same sheet.
 

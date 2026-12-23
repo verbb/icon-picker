@@ -1,11 +1,15 @@
 <?php
 namespace verbb\iconpicker\models;
 
+use verbb\iconpicker\IconPicker;
+
 use Craft;
 use craft\base\FsInterface;
 use craft\base\Model;
 use craft\helpers\App;
 use craft\helpers\FileHelper;
+
+use Throwable;
 
 class Settings extends Model
 {
@@ -23,6 +27,8 @@ class Settings extends Model
     public int $iconItemWrapperSizeLarge = 72;
     public int $iconItemSize = 32;
     public int $iconItemSizeLarge = 40;
+
+    private array $_uncreatablePaths = [];
 
 
     // Public Methods
@@ -50,9 +56,16 @@ class Settings extends Model
             $path = FileHelper::normalizePath(App::parseEnv($path));
         }
 
-        // Create the path if not set
-        if (!is_dir($path)) {
-            FileHelper::createDirectory($path);
+        // Create the path if not set. In dev mode Yii turns a failed `mkdir()` into an exception, and this runs on every
+        // control panel request, so a path that can't be created is logged and treated by callers as a missing folder.
+        if (!is_dir($path) && !isset($this->_uncreatablePaths[$path])) {
+            try {
+                FileHelper::createDirectory($path);
+            } catch (Throwable $e) {
+                $this->_uncreatablePaths[$path] = true;
+
+                IconPicker::error('Unable to create the Icons Path folder “' . $path . '”: ' . $e->getMessage());
+            }
         }
 
         return $path;

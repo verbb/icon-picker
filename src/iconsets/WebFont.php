@@ -8,7 +8,6 @@ use verbb\iconpicker\helpers\IconPickerHelper;
 use verbb\iconpicker\models\Icon;
 
 use Craft;
-use craft\helpers\FileHelper;
 use craft\helpers\Json;
 
 use Throwable;
@@ -64,7 +63,8 @@ class WebFont extends IconSet
         $settings = IconPicker::$plugin->getSettings();
         $iconSetsPath = $settings->getIconSetsPath();
 
-        $fonts = FileHelper::findFiles($iconSetsPath, [
+        // Unlike `findFiles()`, this returns no files rather than throwing when the folder is missing
+        $fonts = IconPickerHelper::getFiles($iconSetsPath, [
             'only' => ['*.ttf', '*.woff', '*.otf'],
             'recursive' => false,
         ]);

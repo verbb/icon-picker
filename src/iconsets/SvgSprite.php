@@ -8,7 +8,6 @@ use verbb\iconpicker\helpers\IconPickerHelper;
 use verbb\iconpicker\models\Icon;
 
 use Craft;
-use craft\helpers\FileHelper;
 use craft\helpers\Json;
 
 use Throwable;
@@ -63,7 +62,8 @@ class SvgSprite extends IconSet
         $settings = IconPicker::$plugin->getSettings();
         $iconSetsPath = $settings->getIconSetsPath();
 
-        $spriteSheets = FileHelper::findFiles($iconSetsPath, [
+        // Unlike `findFiles()`, this returns no files rather than throwing when the folder is missing
+        $spriteSheets = IconPickerHelper::getFiles($iconSetsPath, [
             'only' => ['*-sprites.svg'],
             'recursive' => false,
         ]);
