@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed renaming or deleting an icon set failing with a memory error on sites with a lot of content.
+
 ## 3.3.0 - 2026-12-19
 
 ### Added

@@ -9,6 +9,8 @@ use craft\helpers\Json;
 
 use yii\db\Expression;
 
+use Generator;
+
 class IconSetIdentity
 {
     // Static Methods
@@ -44,10 +46,8 @@ class IconSetIdentity
         }
 
         $db = Craft::$app->getDb();
-        $query = (new Query())->select(['id', 'content'])->from('{{%elements_sites}}')
-            ->where(['not', ['content' => null]])->orderBy(['id' => SORT_ASC]);
 
-        foreach ($query->each(100) as $row) {
+        foreach (self::_contentRows() as $row) {
             if (!self::_updatedValues($row['content'], $columns, $handle, $uid)) {
                 continue;
             }
@@ -70,6 +70,30 @@ class IconSetIdentity
                 $db->createCommand()->update('{{%elements_sites}}', ['content' => $expression], ['id' => $row['id']])->execute();
             }
         }
+    }
+
+    /**
+     * Reads every element's content a batch at a time. `Query::each()` isn't enough here: on MySQL it runs one buffered
+     * query, so the whole table's content is held in memory at once, which exhausts the memory limit on large sites.
+     */
+    private static function _contentRows(int $batchSize = 100): Generator
+    {
+        $lastId = 0;
+
+        do {
+            $rows = (new Query())->select(['id', 'content'])->from('{{%elements_sites}}')
+                ->where(['not', ['content' => null]])
+                ->andWhere(['>', 'id', $lastId])
+                ->orderBy(['id' => SORT_ASC])
+                ->limit($batchSize)
+                ->all();
+
+            foreach ($rows as $row) {
+                $lastId = (int)$row['id'];
+
+                yield $row;
+            }
+        } while (count($rows) === $batchSize);
     }
 
     private static function _updatedValues(mixed $content, array $columns, string $handle, string $uid): array
