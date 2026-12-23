@@ -22,6 +22,9 @@ class GenerateIconSetCache extends BaseJob
     {
         $this->setProgress($queue, 0);
 
+        // The runner may have loaded the icon sets before this one was changed
+        IconPicker::$plugin->getIconSets()->reset();
+
         $iconSet = IconPicker::$plugin->getIconSets()->getIconSetByUid($this->iconSetUid);
 
         if ($iconSet) {

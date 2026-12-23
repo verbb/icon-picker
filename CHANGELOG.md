@@ -29,6 +29,7 @@
 - Fixed Web Font and SVG Sprite icon sets having no icons when their file name contains square brackets, such as a variable font’s `[FILL,GRAD,opsz,wght]`.
 - Fixed a metadata JSON file with a syntax error or a byte order mark breaking the icon picker and element indexes for every icon set in a field.
 - Fixed a subfolder whose name isn’t valid UTF-8 in an SVG Folder icon set breaking the icon picker and element indexes for every icon set in a field.
+- Fixed the picker showing an icon set’s old icons when the set was changed while other queue jobs were running.
 - Fixed icon sets loaded from an **Icons Filesystem** showing no icons until caches were cleared or expired, when the filesystem couldn’t be read as their icons were loaded.
 - Fixed the picker showing an icon set’s old icons after switching **Icons Filesystem** or **Filesystem Subpath** back, when the set was edited in between.
 - Fixed icon, font and sprite sheet URLs including the site’s subfolder twice when **Icons Filesystem** uses a filesystem with a root-relative **Base URL**.

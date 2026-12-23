@@ -92,6 +92,19 @@ class IconSets extends Component
         return $event->iconSets;
     }
 
+    /**
+     * Forgets the loaded icon sets and their icons, so changes made by other processes are seen.
+     */
+    public function reset(): void
+    {
+        $this->_iconSets = null;
+        $this->_preloadedIconSets = null;
+        $this->_preloadedResources = [];
+        $this->_catalogIndexes = [];
+        $this->_failedPreviews = [];
+        $this->_deletedHandles = null;
+    }
+
     public function getAllIconSets(): array
     {
         return $this->_iconSets()->all();
