@@ -127,10 +127,12 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
             return;
         }
 
-        if ($fromCache && $settings->enableCache) {
-            if ($cachedData = Craft::$app->getCache()->get($cacheKey)) {
-                $cachedData = $this->_unserializeFromCache($cachedData);
+        $source = $this->_getCatalogSource();
 
+        // A catalog cached under this key before the set's settings changed, such as one kept for the local folder while
+        // the set was edited using a filesystem, describes other icons and is built again.
+        if ($fromCache && $settings->enableCache) {
+            if (($cachedData = Craft::$app->getCache()->get($cacheKey)) && ($cachedData = $this->_unserializeFromCache($cachedData, $source))) {
                 $this->setAttributes($cachedData, false);
 
                 // Save the data as preloaded, in case we need it again for the same request.
@@ -164,7 +166,7 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
             $emptyFromFs = !$this->icons && IconFilesystem::getRequestCount() > $fsRequests;
             $duration = $failed || $emptyFromFs ? IconFilesystem::FAILED_READ_DURATION : null;
 
-            Craft::$app->getCache()->set($cacheKey, $this->_serializeToCache($this), $duration);
+            Craft::$app->getCache()->set($cacheKey, $this->_serializeToCache($this, $source), $duration);
         }
 
         // Save the data as preloaded, in case we need it again for the same request.
@@ -254,9 +256,7 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
             $iconSets = IconPicker::$plugin->getIconSets();
             $resources = $iconSets->getPreloadedResources($cacheKey);
 
-            if ($resources === null && ($cachedData = Craft::$app->getCache()->get($cacheKey))) {
-                $data = Json::decode($cachedData);
-
+            if ($resources === null && ($cachedData = Craft::$app->getCache()->get($cacheKey)) && ($data = Json::decode($cachedData)) && ($data['source'] ?? null) === $this->_getCatalogSource()) {
                 $resources = [
                     'fonts' => $data['fonts'] ?? [],
                     'spriteSheets' => $data['spriteSheets'] ?? [],
@@ -338,10 +338,11 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
     // Private Methods
     // =========================================================================
 
-    private function _serializeToCache(IconSet $iconSet): string
+    private function _serializeToCache(IconSet $iconSet, string $source): string
     {
         $icons = [];
         $data = $iconSet->jsonSerialize();
+        $data['source'] = $source;
 
         foreach ($iconSet->icons as $key => $icon) {
             $data['icons'][$key] = $icon->serializeValueForCache();
@@ -350,9 +351,15 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
         return Json::encode($data);
     }
 
-    private function _unserializeFromCache(string $data): array
+    private function _unserializeFromCache(string $data, string $source): ?array
     {
         $data = Json::decode($data);
+
+        if (($data['source'] ?? null) !== $source) {
+            return null;
+        }
+
+        unset($data['source']);
         $icons = $data['icons'] ?? [];
 
         foreach ($icons as $key => $icon) {
@@ -365,6 +372,17 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
         }
 
         return $data;
+    }
+
+    /**
+     * Returns a hash of the set's type and settings, which a cached catalog must have been built from to be used.
+     */
+    private function _getCatalogSource(): string
+    {
+        // A set type that declares its own catalog properties would otherwise list values that building the catalog sets
+        $settings = array_diff_key($this->getSettings(), array_flip(['cssAttribute', 'icons', 'fonts', 'spriteSheets', 'scripts']));
+
+        return hash('sha256', Json::encode([static::class, $settings]));
     }
 
     private function _fetchMetadata(string $path): ?array

@@ -7,6 +7,7 @@
 
 ### Fixed
 - Fixed icon sets loaded from an **Icons Filesystem** showing no icons until caches were cleared or expired, when the filesystem couldn’t be read as their icons were loaded.
+- Fixed the picker showing an icon set’s old icons after switching **Icons Filesystem** or **Filesystem Subpath** back, when the set was edited in between.
 - Fixed icon, font and sprite sheet URLs including the site’s subfolder twice when **Icons Filesystem** uses a filesystem with a root-relative **Base URL**.
 - Fixed Web Font icon sets loaded from an icons filesystem failing in dev mode when **Icons Path** was blank or couldn’t be created.
 - Fixed renaming or deleting an icon set failing with a memory error on sites with a lot of content.
