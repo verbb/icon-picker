@@ -30,9 +30,14 @@ class IconPicker extends Field implements FieldInterface
     // Public Methods
     // =========================================================================
 
-    public function parseField(): array|string
+    public function parseField(): array|string|null
     {
         $value = $this->fetchValue();
+
+        // Leave the saved icon alone when the item doesn't have this field's node, even if the feed sets empty values
+        if ($value === null) {
+            return null;
+        }
 
         // Use the same enabled collections as the field, including its All option.
         $iconSets = IconPickerPlugin::$plugin->getIconSets()->getIconSetsForField($this->field);
