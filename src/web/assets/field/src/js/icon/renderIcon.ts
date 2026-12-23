@@ -5,7 +5,7 @@
 // the AJAX payload, and so Carbon-style shared .cls-* / id="icon" can't bleed
 // across cells (inline SVG in the light DOM).
 
-import { startCase, toLower } from 'lodash-es';
+import { startCase, toLower, upperFirst, words } from 'lodash-es';
 
 export interface IconItem {
     /** Server-resolved relative folder; set metadata is sent once per catalog. */
@@ -30,14 +30,21 @@ export interface IconItem {
     spriteSheet?: string | null;
 }
 
-/** Match Vue field: lodash `startCase(toLower(label))` (e.g. `icon-home2` → `Icon Home 2`). */
+/**
+ * The name shown for an icon (e.g. `icon-home2` → `Icon Home 2`). This is lodash `startCase(toLower(label))`, as in the
+ * Vue field, without its step that swaps accented letters for plain ones (`año` → `Año`, not `Ano`).
+ * A name with no letters or digits, such as `+`, is shown as it is.
+ */
 export const humanizeLabel = (label?: string | null): string => {
     if (!label) {
         return '';
     }
 
-    return startCase(toLower(label));
+    return words(toLower(label.normalize('NFC')).replace(/['\u2019]/g, '')).map(upperFirst).join(' ') || label;
 };
+
+/** The same name with plain letters, so that a search for `ano` or `uber uns` finds `año` and `über-uns`. */
+export const unaccentedLabel = (label?: string | null): string => startCase(toLower(label || ''));
 
 /**
  * Paint `item` into `host`, replacing previous children.

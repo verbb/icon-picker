@@ -14,7 +14,7 @@ import type { RangeChangedEvent } from '@lit-labs/virtualizer/events.js';
 import type { LitVirtualizer } from '@lit-labs/virtualizer/LitVirtualizer.js';
 
 import { loadEach, loadFonts, loadScripts, loadSpriteSheets } from '../icon/loadResources.js';
-import { humanizeLabel, renderIconInto, type IconItem } from '../icon/renderIcon.js';
+import { humanizeLabel, renderIconInto, unaccentedLabel, type IconItem } from '../icon/renderIcon.js';
 
 import { adjacentIconIndex, applyIconSetGroups, buildIconRows, indexIconRows, orderIconGroups, type IconRow } from './iconGroups.js';
 
@@ -585,10 +585,10 @@ export class IconPickerInput {
                     if (text === undefined) {
                         const name = icon.label || icon.value || '';
                         // The displayed name also splits letters from digits (`signal-5g` is “Signal 5 G”), so include the
-                        // name with only its separators replaced for searches such as “signal 5g”. It goes on its own line so
-                        // that a search can't match the end of one name and the start of the other.
+                        // name with only its separators replaced for searches such as “signal 5g”, and the name with plain
+                        // letters. Each goes on its own line so that a search can't match the end of one and the start of the next.
                         const spacedName = name.replace(/[-_]+/g, ' ');
-                        text = `${icon.label || ''} ${icon.keywords || ''} ${humanizeLabel(name)}\n${spacedName}`.toLowerCase();
+                        text = `${icon.label || ''} ${icon.keywords || ''} ${humanizeLabel(name)}\n${spacedName}\n${unaccentedLabel(name)}`.toLowerCase();
                         this.searchText.set(icon, text);
                     }
                     return text.includes(query);

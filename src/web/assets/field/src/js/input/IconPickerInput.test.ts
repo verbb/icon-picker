@@ -145,6 +145,11 @@ it.each([
     ['signal-5g', 'signal 5 g'],
     ['signal-5g', 'signal-5g'],
     ['way-down', '  way down '],
+    ['año', 'año'],
+    ['año', 'ano'],
+    ['über-uns', 'über uns'],
+    ['über-uns', 'uber uns'],
+    ['größe', 'grosse'],
 ])('finds %s when searching for "%s"', (label, search) => {
     const { picker } = mount();
     const state = picker as unknown as { icons: unknown[]; search: string; readonly iconsFiltered: unknown[] };

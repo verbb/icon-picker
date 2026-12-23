@@ -9,6 +9,18 @@ describe('humanizeLabel', () => {
         expect(humanizeLabel('ARROW_LEFT')).toBe('Arrow Left');
         expect(humanizeLabel(null)).toBe('');
     });
+
+    it.each([
+        ['año', 'Año'],
+        ['über-uns', 'Über Uns'],
+        ['größe', 'Größe'],
+        ['événement_2', 'Événement 2'],
+        ['an\u0303o', 'Año'],
+        ["what's-new", 'Whats New'],
+        ['+', '+'],
+    ])('keeps the letters of %s', (label, expected) => {
+        expect(humanizeLabel(label)).toBe(expected);
+    });
 });
 
 it('uses the catalog font identifier for a glyph with a spaced filename', async () => {
