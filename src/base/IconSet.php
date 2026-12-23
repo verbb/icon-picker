@@ -16,6 +16,8 @@ use craft\helpers\UrlHelper;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 
+use yii\base\InvalidArgumentException;
+
 abstract class IconSet extends SavableComponent implements IconSetInterface, \JsonSerializable
 {
     // Static Methods
@@ -404,7 +406,7 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
             if ($usesFs) {
                 $contents = IconFilesystem::fileExists($path) ? IconFilesystem::read($path) : null;
 
-                return $contents !== null ? Json::decode($contents) : null;
+                return $contents !== null ? $this->_decodeMetadata($contents, IconFilesystem::getFsPath($path)) : null;
             }
 
             $filename = basename($path);
@@ -418,8 +420,33 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
             $metadataFile = $metadataFiles[0] ?? null;
 
             if ($metadataFile) {
-                return Json::decode(file_get_contents($metadataFile));
+                return $this->_decodeMetadata((string)file_get_contents($metadataFile), $metadataFile);
             }
+
+            return null;
         });
+    }
+
+    private function _decodeMetadata(string $contents, string $path): ?array
+    {
+        // Editors such as Notepad can save JSON with a byte order mark, which PHP doesn't accept as JSON
+        $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents);
+
+        try {
+            $metadata = Json::decode($contents);
+        } catch (InvalidArgumentException $e) {
+            // Metadata only adds search keywords, so a mistake in a hand-written file mustn't stop the icons loading
+            IconPicker::error('Unable to read icon metadata in “' . $path . '”: ' . $e->getMessage());
+
+            return null;
+        }
+
+        if (!is_array($metadata)) {
+            IconPicker::error('Unable to read icon metadata in “' . $path . '”: it must be a JSON object.');
+
+            return null;
+        }
+
+        return $metadata;
     }
 }

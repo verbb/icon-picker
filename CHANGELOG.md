@@ -6,6 +6,7 @@
 - `craft.iconPicker.spritesheet()` now reads sprite sheets on the site’s own host from the web root, rather than requesting them from **Icons URL**. Sheets on another host, such as a CDN, are still requested.
 
 ### Fixed
+- Fixed a metadata JSON file with a syntax error or a byte order mark breaking the icon picker and element indexes for every icon set in a field.
 - Fixed icon sets loaded from an **Icons Filesystem** showing no icons until caches were cleared or expired, when the filesystem couldn’t be read as their icons were loaded.
 - Fixed the picker showing an icon set’s old icons after switching **Icons Filesystem** or **Filesystem Subpath** back, when the set was edited in between.
 - Fixed icon, font and sprite sheet URLs including the site’s subfolder twice when **Icons Filesystem** uses a filesystem with a root-relative **Base URL**.
