@@ -60,6 +60,23 @@ class IconPickerHelper
         return $files;
     }
 
+    /**
+     * Returns the file in a folder (not its subfolders) whose name is exactly `$name`. Unlike an `only` pattern, a name
+     * such as `MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf` isn't read as wildcards.
+     */
+    public static function findFile(string $path, string $name): ?string
+    {
+        $name = ltrim(str_replace('\\', '/', $name), '/');
+
+        foreach (self::getFiles($path, ['recursive' => false]) as $file) {
+            if (basename($file) === $name) {
+                return $file;
+            }
+        }
+
+        return null;
+    }
+
     public static function getIconUrl($path): string
     {
         $settings = IconPicker::$plugin->getSettings();

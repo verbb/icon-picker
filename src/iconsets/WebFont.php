@@ -102,10 +102,7 @@ class WebFont extends IconSet
         $iconSetsPath = IconPicker::$plugin->getSettings()->getIconSetsPath();
         $fontFilename = pathinfo($this->fontFile, PATHINFO_FILENAME);
 
-        $fonts = IconPickerHelper::getFiles($iconSetsPath, [
-            'only' => [$this->fontFile],
-            'recursive' => false,
-        ]);
+        $fonts = array_filter([IconPickerHelper::findFile($iconSetsPath, (string)$this->fontFile)]);
 
         $metadataPath = $iconSetsPath . DIRECTORY_SEPARATOR . $fontFilename . '-metadata.json';
 

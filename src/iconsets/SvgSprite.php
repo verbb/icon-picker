@@ -92,10 +92,7 @@ class SvgSprite extends IconSet
         $spriteFilename = pathinfo($this->spriteFile, PATHINFO_FILENAME);
         $iconSetName = str_replace('-sprites', '', $spriteFilename);
 
-        $spriteSheets = IconPickerHelper::getFiles($iconSetsPath, [
-            'only' => [$this->spriteFile],
-            'recursive' => false,
-        ]);
+        $spriteSheets = array_filter([IconPickerHelper::findFile($iconSetsPath, (string)$this->spriteFile)]);
 
         $fullPath = $iconSetsPath . DIRECTORY_SEPARATOR . $this->spriteFile;
         $metadataPath = str_replace('.svg', '-metadata.json', $fullPath);

@@ -412,12 +412,7 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
             $filename = basename($path);
             $folderPath = str_replace($filename, '', $path);
 
-            $metadataFiles = IconPickerHelper::getFiles($folderPath, [
-                'only' => [$filename],
-                'recursive' => false,
-            ]);
-
-            $metadataFile = $metadataFiles[0] ?? null;
+            $metadataFile = IconPickerHelper::findFile($folderPath, $filename);
 
             if ($metadataFile) {
                 return $this->_decodeMetadata((string)file_get_contents($metadataFile), $metadataFile);
