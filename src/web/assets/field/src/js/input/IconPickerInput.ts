@@ -567,7 +567,7 @@ export class IconPickerInput {
             return [];
         }
 
-        const query = this.search.toLowerCase();
+        const query = this.search.trim().toLowerCase();
 
         if (!query) {
             return this.icons;
@@ -580,8 +580,12 @@ export class IconPickerInput {
                 items: this.icons.filter((icon) => {
                     let text = this.searchText.get(icon);
                     if (text === undefined) {
-                        const displayedName = humanizeLabel(icon.label || icon.value);
-                        text = `${icon.label || ''} ${icon.keywords || ''} ${displayedName}`.toLowerCase();
+                        const name = icon.label || icon.value || '';
+                        // The displayed name also splits letters from digits (`signal-5g` is “Signal 5 G”), so include the
+                        // name with only its separators replaced for searches such as “signal 5g”. It goes on its own line so
+                        // that a search can't match the end of one name and the start of the other.
+                        const spacedName = name.replace(/[-_]+/g, ' ');
+                        text = `${icon.label || ''} ${icon.keywords || ''} ${humanizeLabel(name)}\n${spacedName}`.toLowerCase();
                         this.searchText.set(icon, text);
                     }
                     return text.includes(query);

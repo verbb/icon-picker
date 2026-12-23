@@ -117,6 +117,31 @@ it('searches an icon name as well as its additional metadata keywords', () => {
     picker.destroy();
 });
 
+it.each([
+    ['signal-5g', 'signal 5g'],
+    ['3d_cube', '3d cube'],
+    ['signal-5g', 'signal 5 g'],
+    ['signal-5g', 'signal-5g'],
+    ['way-down', '  way down '],
+])('finds %s when searching for "%s"', (label, search) => {
+    const { picker } = mount();
+    const state = picker as unknown as { icons: unknown[]; search: string; readonly iconsFiltered: unknown[] };
+    const icon = { type: 'svg', value: `/${label}.svg`, label };
+    state.icons = [icon, { type: 'svg', value: '/star.svg', label: 'star' }];
+    state.search = search;
+    expect(state.iconsFiltered).toEqual([icon]);
+    picker.destroy();
+});
+
+it('doesn’t match a search across the two forms of an icon’s name', () => {
+    const { picker } = mount();
+    const state = picker as unknown as { icons: unknown[]; search: string; readonly iconsFiltered: unknown[] };
+    state.icons = [{ type: 'svg', value: '/database-heart.svg', label: 'database-heart' }];
+    state.search = 'heart d';
+    expect(state.iconsFiltered).toEqual([]);
+    picker.destroy();
+});
+
 const threeSets = {
     icons: [
         { type: 'svg', value: '/star.svg', label: 'star', iconSetHandle: 'local' },
