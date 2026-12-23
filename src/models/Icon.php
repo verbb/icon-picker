@@ -80,6 +80,12 @@ class Icon extends Model implements \JsonSerializable, \Countable
             $this->value = 'gg-zeit';
         }
 
+        // Do the same for icons that the Ionicons (Legacy) stylesheet has under another name.
+        if ($this->type === self::TYPE_CSS && $this->value && isset(\verbb\iconpicker\iconsets\Ionicons::RENAMED_CLASSES[$this->value]) &&
+            $this->getSourceIconSet() instanceof \verbb\iconpicker\iconsets\Ionicons) {
+            $this->value = \verbb\iconpicker\iconsets\Ionicons::RENAMED_CLASSES[$this->value];
+        }
+
         // Setup defaults
         $this->label = $this->getLabel();
         $this->keywords = $this->getKeywords();

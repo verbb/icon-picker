@@ -11,6 +11,7 @@
 - Fixed Ionicons outline icons showing as solid shapes, and some icons such as `menu` and `add` not showing at all. Saved icons are corrected without resaving. Sets with **Package version** set to 4.x need version 5 or later.
 - Fixed Web Font icon sets leaving out icons with code points above U+FFFF, such as all of those in the Material Design Icons font.
 - Fixed Feather icon sets missing 50 icons, such as `check`, `download` and `arrow-left`.
+- Fixed Ionicons (Legacy) icon sets listing 21 icons that showed as blank. Thirteen now show, including `toggle` and the radio buttons, and eight logos that aren’t in the icon font are no longer listed.
 - Fixed Web Font and SVG Sprite icon sets having no icons when their file name contains square brackets, such as a variable font’s `[FILL,GRAD,opsz,wght]`.
 - Fixed a metadata JSON file with a syntax error or a byte order mark breaking the icon picker and element indexes for every icon set in a field.
 - Fixed a subfolder whose name isn’t valid UTF-8 in an SVG Folder icon set breaking the icon picker and element indexes for every icon set in a field.

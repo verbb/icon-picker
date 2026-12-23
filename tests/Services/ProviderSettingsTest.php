@@ -100,6 +100,32 @@ it('normalizes existing css.gg Vercel selections for template output', function(
     }
 });
 
+it('uses the class names in the Ionicons (Legacy) stylesheet for new and saved icons', function() {
+    $service = \verbb\iconpicker\IconPicker::$plugin->getIconSets();
+    $set = new \verbb\iconpicker\iconsets\Ionicons(['name' => 'Legacy Ionicons', 'handle' => 'legacyIonicons' . bin2hex(random_bytes(4))]);
+    $set->populateIcons(false);
+    $values = array_column($set->icons, 'value', 'label');
+
+    expect($values)->toMatchArray(['toggle' => 'icon-switch', 'radio-button-on-sharp' => 'icon-radio-on-sharp', 'add' => 'icon-add'])
+        ->not->toHaveKey('logo-paypal')
+        ->and(array_intersect($values, array_keys($set::RENAMED_CLASSES)))->toBe([]);
+
+    $set->variants = ['filled'];
+    $set->populateIcons(false);
+    expect(array_column($set->icons, 'value', 'label'))->toHaveKey('checkmark-done', 'icon-checkmark-done-outline');
+    $set->variants = ['*'];
+
+    expect($service->saveIconSet($set))->toBeTrue();
+    try {
+        foreach (['icon-mail-unread-outline' => 'icon-mail-notification-outline', 'icon-checkmark-done' => 'icon-checkmark-done-outline', 'icon-toggle' => 'icon-switch', 'icon-add' => 'icon-add'] as $saved => $class) {
+            $icon = new \verbb\iconpicker\models\Icon(['type' => 'css', 'value' => $saved, 'iconSetHandle' => $set->handle]);
+            expect((string)$icon)->toBe($class)->and($icon->getDisplayValue())->toBe($class);
+        }
+    } finally {
+        $service->deleteIconSet($set);
+    }
+});
+
 it('keeps existing SVG selections renderable after narrowing the available variants', function() {
     $set = new \verbb\iconpicker\iconsets\Heroicons(['handle' => 'narrowVariants' . bin2hex(random_bytes(4)), 'variants' => ['solid']]);
     $set->populateIcons(false);

@@ -10,6 +10,29 @@ use craft\helpers\Json;
 
 class Ionicons extends IconSet
 {
+    // Constants
+    // =========================================================================
+
+    /**
+     * Classes that follow the names in Ionicons itself, and what the `ionicons-css` stylesheet calls them.
+     */
+    public const RENAMED_CLASSES = [
+        'icon-checkmark-done' => 'icon-checkmark-done-outline',
+        'icon-mail-unread' => 'icon-mail-notification',
+        'icon-mail-unread-outline' => 'icon-mail-notification-outline',
+        'icon-mail-unread-sharp' => 'icon-mail-notification-sharp',
+        'icon-radio-button-off' => 'icon-radio-off',
+        'icon-radio-button-off-outline' => 'icon-radio-off-outline',
+        'icon-radio-button-off-sharp' => 'icon-radio-off-sharp',
+        'icon-radio-button-on' => 'icon-radio-on',
+        'icon-radio-button-on-outline' => 'icon-radio-on-outline',
+        'icon-radio-button-on-sharp' => 'icon-radio-on-sharp',
+        'icon-toggle' => 'icon-switch',
+        'icon-toggle-outline' => 'icon-switch-outline',
+        'icon-toggle-sharp' => 'icon-switch-sharp',
+    ];
+
+
     // Static Methods
     // =========================================================================
 
@@ -64,10 +87,12 @@ class Ionicons extends IconSet
         usort($icons, fn($a, $b) => strcmp($a['label'], $b['label']));
 
         foreach ($icons as $icon) {
+            $class = 'icon-' . $icon['label'];
+
             $this->icons[] = new Icon([
                 'type' => Icon::TYPE_CSS,
                 'iconSetHandle' => $this->handle,
-                'value' => 'icon-' . $icon['label'],
+                'value' => self::RENAMED_CLASSES[$class] ?? $class,
                 'label' => $icon['label'],
                 'keywords' => $icon['keywords'],
             ]);

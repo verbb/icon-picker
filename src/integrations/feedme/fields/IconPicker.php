@@ -3,6 +3,7 @@ namespace verbb\iconpicker\integrations\feedme\fields;
 
 use verbb\iconpicker\IconPicker as IconPickerPlugin;
 use verbb\iconpicker\fields\IconPickerField;
+use verbb\iconpicker\iconsets\Ionicons;
 use verbb\iconpicker\models\Icon;
 
 use Craft;
@@ -42,8 +43,11 @@ class IconPicker extends Field implements FieldInterface
         foreach ($iconSets as $iconSet) {
             $iconSet->populateIcons();
 
+            // Feeds can still have a class that the stylesheet has under another name
+            $iconValue = ($iconSet instanceof Ionicons && is_string($value)) ? (Ionicons::RENAMED_CLASSES[$value] ?? $value) : $value;
+
             foreach ($iconSet->icons as $icon) {
-                if ($icon->value === $value) {
+                if ($icon->value === $iconValue) {
                     return Json::encode($icon->serializeValueForDb());
                 }
             }
