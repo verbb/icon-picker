@@ -56,6 +56,24 @@ it('loads saved selection resources independently of available choices', functio
             expect(array_column($data['fonts'], 'iconSetName', 'iconSetHandle'))->toHaveKey($source->handle, 'Saved resources');
             expect(array_column($data['icons'], 'value'))->not->toContain($value);
         }
+        $input = Craft::$app->getRequest()->getBodyParams();
+        $unsaved = ['fieldId' => $field->id, 'siteId' => $global->siteId, 'context' => Craft::$app->getSecurity()->hashData(json_encode([
+            'userId' => Craft::$app->getUser()->getId(),
+            'fieldId' => $field->id,
+            'elementType' => null,
+            'elementId' => null,
+            'siteId' => $global->siteId,
+            'expires' => time() + 60,
+        ]))];
+        Craft::$app->getRequest()->setBodyParams(['inputs' => [['context' => 'invalid'] + $unsaved, $input, $unsaved]]);
+        $controller = new IconsController('icons', IconPicker::$plugin);
+        $controller->enableCsrfValidation = false;
+        [$refused, $saved, $new] = $controller->runAction('resources-for-inputs')->data['inputs'];
+        expect($refused)->toBeNull()
+            ->and(json_encode($saved['fonts'], JSON_UNESCAPED_SLASHES))->toContain($expected)
+            ->and($new)->not->toBeNull()
+            ->and(json_encode($new['fonts'], JSON_UNESCAPED_SLASHES))->not->toContain($expected);
+
         $field->getThumbHtml($global->getFieldValue($field->handle), $global, 32);
         expect(json_encode(Craft::$app->getView()->cssFiles, JSON_UNESCAPED_SLASHES))->toContain($expected);
     } finally {

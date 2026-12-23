@@ -17,6 +17,8 @@ import { humanizeLabel, renderIconInto, type IconItem } from '../icon/renderIcon
 
 import { adjacentIconIndex, applyIconSetGroups, buildIconRows, indexIconRows, orderIconGroups, type IconRow } from './iconGroups.js';
 
+import { preloadResources } from './preloadResources.js';
+
 import { pickerPresentation, type IconSize, type LabelDisplay } from './pickerPresentation.js';
 
 export type IconValue = IconItem;
@@ -1097,14 +1099,14 @@ export class IconPickerInput {
             siteId: this.settings.siteId,
         };
         const controller = this.settings.requestController === 'redactor' ? 'redactor' : 'icons';
-        const endpoint = `icon-picker/${controller}/${preload ? 'resources-for-field' : 'icons-for-field'}`;
 
         try {
-            const response = await Craft.sendActionRequest('POST', endpoint, { data });
+            const payload = preload
+                ? await preloadResources(controller, data)
+                : (await Craft.sendActionRequest('POST', `icon-picker/${controller}/icons-for-field`, { data })).data || {};
             if (this.destroyed) {
                 return;
             }
-            const payload = response.data || {};
 
             if (payload.cssAttribute) {
                 this.cssAttribute = payload.cssAttribute;

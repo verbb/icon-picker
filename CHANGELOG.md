@@ -8,6 +8,7 @@
 ### Fixed
 - Fixed SVG Sprite icons not showing in Matrix cards, relation field chips and cards, revisions and read-only entries.
 - Fixed SVG Sprite and Feather icons showing a blank preview in the control panel after upgrading, when their icon set’s handle was changed in Icon Picker 3.0.
+- Fixed entries with many saved sprite, font or CSS icons sending a separate request for each one when opened, which held up other requests such as saving a draft.
 - Fixed picker searches starting at the end of the results after scrolling.
 - Fixed the picker showing an empty grid in Safari when using the arrow keys after reopening it.
 - Fixed searching for an icon by name returning no matches when the name has a number next to a letter, such as “signal 5g” for `signal-5g`.

@@ -93,14 +93,36 @@ it('keeps catalog results when an earlier resource preload finishes afterwards',
     // Layout is independently verified in the real Craft browser.
     vi.spyOn(state, 'refreshPane').mockImplementation(() => {});
     const pending = state.fetchIcons({ preload: true });
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
     await state.fetchIcons();
-    finishPreload({ data: { icons: [], fonts: [], iconSets: {}, showSetHeadings: false } });
+    finishPreload({ data: { inputs: [{ icons: [], fonts: [], iconSets: {}, showSetHeadings: false }] } });
     await pending;
     expect(state.icons).toEqual([{
         type: 'css', value: 'known', iconSetHandle: 'custom', browsePath: 'brands',
         browseGroup: { id: 'custom-uid', label: 'Custom', path: 'brands' },
     }]);
     picker.destroy();
+});
+
+it('asks for the resources of inputs that mount together in one request', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fonts = [{ type: 'remote', name: 'Brand', url: '/brand.css', iconSetHandle: 'brand', iconSetName: 'Brand' }];
+    vi.mocked(Craft.sendActionRequest).mockResolvedValue({ data: { inputs: [{ fonts, cssAttribute: 'data-icon' }, null] } });
+
+    const value = { type: 'css', value: 'bell' };
+    const mounted = [mount(value, {}, { loadResources: true }), mount(value, {}, { loadResources: true, elementId: 4 })];
+    await vi.waitFor(() => expect(loadFonts).toHaveBeenCalledTimes(1));
+
+    expect(Craft.sendActionRequest).toHaveBeenCalledTimes(1);
+    expect(Craft.sendActionRequest).toHaveBeenCalledWith('POST', 'icon-picker/icons/resources-for-inputs', {
+        data: { inputs: [expect.objectContaining({ fieldId: 1, elementId: 2 }), expect.objectContaining({ fieldId: 1, elementId: 4 })] },
+    });
+
+    // An input the server refuses still shows its label, and doesn't hold up the other one
+    await vi.waitFor(() => mounted.forEach(({ picker }) => {
+        expect((picker as unknown as { isPreloadFetching: boolean }).isPreloadFetching).toBe(false);
+    }));
+    mounted.forEach(({ picker }) => picker.destroy());
 });
 
 it('searches an icon name as well as its additional metadata keywords', () => {
