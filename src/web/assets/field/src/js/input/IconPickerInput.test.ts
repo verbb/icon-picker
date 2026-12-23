@@ -441,3 +441,24 @@ it('keeps the arrow keys working when the focused icon scrolls away', () => {
     expect(state.activeGridIndex).toBe(1);
     picker.destroy();
 });
+
+it('follows the reading direction with the left and right arrow keys', () => {
+    const { picker } = mount();
+    const state = picker as unknown as GridState;
+    state.icons = Array.from({ length: 40 }, (_item, index) => ({ type: 'svg', value: `/arrow-${index}.svg`, label: `arrow ${index}` }));
+    state.catalogLoaded = true;
+    state.open = true;
+    state.refreshPane();
+    const grid = state.virtualizer;
+    grid.scrollToIndex = vi.fn();
+    const press = (key: string) => {
+        grid.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        return state.activeGridIndex;
+    };
+
+    expect([press('ArrowRight'), press('ArrowRight'), press('ArrowLeft')]).toEqual([1, 2, 1]);
+
+    grid.style.direction = 'rtl';
+    expect([press('ArrowLeft'), press('ArrowRight'), press('ArrowRight'), press('ArrowRight')]).toEqual([2, 1, 0, 0]);
+    picker.destroy();
+});

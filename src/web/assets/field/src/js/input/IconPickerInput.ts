@@ -810,12 +810,15 @@ export class IconPickerInput {
             return;
         }
 
+        // Rows run from the right in right-to-left languages, so the next icon is on the left.
+        const forward = getComputedStyle(this.virtualizer!).direction === 'rtl' ? -1 : 1;
+
         switch (event.key) {
             case 'ArrowRight':
-                next = Math.min(items.length - 1, next + 1);
+                next = Math.max(0, Math.min(items.length - 1, next + forward));
                 break;
             case 'ArrowLeft':
-                next = Math.max(0, next - 1);
+                next = Math.max(0, Math.min(items.length - 1, next - forward));
                 break;
             case 'ArrowDown':
                 next = adjacentIconIndex(this.rows, this.rowPositions, next, 1);
