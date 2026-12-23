@@ -81,9 +81,6 @@ class WebFont extends IconSet
 
     public function fetchIcons(): void
     {
-        $settings = IconPicker::$plugin->getSettings();
-        $iconSetsPath = $settings->getIconSetsPath();
-
         if (!$this->fontFile) {
             return;
         }
@@ -101,6 +98,8 @@ class WebFont extends IconSet
             return;
         }
 
+        // Only resolve the local folder once the filesystem is ruled out, because resolving it creates the folder
+        $iconSetsPath = IconPicker::$plugin->getSettings()->getIconSetsPath();
         $fontFilename = pathinfo($this->fontFile, PATHINFO_FILENAME);
 
         $fonts = IconPickerHelper::getFiles($iconSetsPath, [

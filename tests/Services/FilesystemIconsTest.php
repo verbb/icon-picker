@@ -200,6 +200,33 @@ it('indexes web fonts stored on the filesystem', function() {
     }
 });
 
+it('indexes filesystem web fonts without using the local folder', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture([
+        'icons/glyphs.ttf' => file_get_contents(Craft::getAlias('@app/web/assets/cp/dist/fonts/Craft.ttf')),
+    ]);
+
+    $settings = IconPicker::$plugin->getSettings();
+    $localPath = $settings->iconSetsPath;
+
+    try {
+        $set = new WebFont(['handle' => 'fsFont', 'fontFile' => 'glyphs.ttf']);
+        $set->fetchIcons();
+
+        expect($set->icons)->not->toBeEmpty()
+            ->and(is_dir($localPath))->toBeFalse();
+
+        // Icons Path is optional with a filesystem, so a blank one must not stop the font being indexed
+        $settings->iconSetsPath = '';
+        $set = new WebFont(['handle' => 'fsFont', 'fontFile' => 'glyphs.ttf']);
+        $set->fetchIcons();
+
+        expect($set->icons)->not->toBeEmpty();
+    } finally {
+        $settings->iconSetsPath = $localPath;
+        $restore();
+    }
+});
+
 it('validates the filesystem setting and only requires the local folder without one', function() {
     [$fs, $root, $restore] = iconFilesystemFixture([], false);
     $settings = IconPicker::$plugin->getSettings();
