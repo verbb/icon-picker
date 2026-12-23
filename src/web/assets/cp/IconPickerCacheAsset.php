@@ -24,6 +24,12 @@ class IconPickerCacheAsset extends AssetBundle
             'icon-picker-cache.js',
         ];
 
+        // Craft shows Redactor content without the editor in revisions and to users who can't save, so the editor's styles
+        // aren't loaded there
+        $this->css = [
+            'icon-picker-readonly.css',
+        ];
+
         parent::init();
     }
 }

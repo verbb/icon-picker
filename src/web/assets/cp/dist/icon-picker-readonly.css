@@ -1,0 +1,7 @@
+/* The same size as in the editor, for pages that show Redactor content read-only */
+.icon-picker-redactor-icon svg,
+.icon-picker-redactor-icon img {
+    display: inline;
+    width: 20px;
+    height: 20px;
+}
