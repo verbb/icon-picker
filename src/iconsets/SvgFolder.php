@@ -97,6 +97,8 @@ class SvgFolder extends IconSet
             'recursive' => $this->recursive,
         ]);
 
+        $files = $this->_withoutInvalidPaths($files);
+
         foreach ($files as $key => $file) {
             $item = str_replace($iconSetsPath, '', $file);
             $name = pathinfo($item, PATHINFO_FILENAME);
@@ -178,6 +180,7 @@ class SvgFolder extends IconSet
             'recursive' => $this->recursive,
         ]);
 
+        $files = $this->_withoutInvalidPaths($files);
         $metadataPath = ($folder !== '' ? $folder . '/' : '') . 'metadata.json';
 
         foreach ($files as $file) {
@@ -195,5 +198,18 @@ class SvgFolder extends IconSet
                 'keywords' => $keywords,
             ]);
         }
+    }
+
+    private function _withoutInvalidPaths(array $paths): array
+    {
+        $invalid = array_filter($paths, fn($path) => !mb_check_encoding($path, 'UTF-8'));
+
+        // A folder copied through an older zip or FTP tool can have a name that isn't UTF-8, which can't be cached or
+        // sent to the picker, so leave its icons out rather than fail the whole set
+        if ($invalid) {
+            IconPicker::error('Skipped ' . count($invalid) . ' icon(s) in the “' . $this->handle . '” icon set, as their paths aren’t valid UTF-8, such as “' . mb_scrub((string)reset($invalid), 'UTF-8') . '”.');
+        }
+
+        return array_diff_key($paths, $invalid);
     }
 }
