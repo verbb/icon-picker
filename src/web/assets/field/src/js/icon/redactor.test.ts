@@ -315,3 +315,18 @@ it('keeps icons as single objects in the editor, and saves nothing extra', () =>
     rules.unconvert!(new RedactorDom([editor]));
     expect(editor.innerHTML.replace(/\uFEFF/g, '').replace(' class=""', '')).toBe(saved);
 });
+
+it('loads previews for saved icons that need their set’s files', () => {
+    let plugin: any;
+    let loads = 0;
+    const Craft = { IconPicker: { loadRedactorSpriteSheets: () => { loads++; return new Promise(() => {}); } } };
+    new Function('Redactor', '$', 'Craft', 'document', source)({ add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } }, wrap, Craft, document);
+    const open = (icon: string) => {
+        plugin.app = { editor: { getElement: () => wrap(`<div><span class="icon-picker-redactor-icon">${icon}</span></div>`) } };
+        plugin.onstarted();
+    };
+    open('<img src="/badge.svg">');
+    expect(loads).toBe(0);
+    open('<span class="bi bi-alarm"></span>');
+    expect(loads).toBe(1);
+});

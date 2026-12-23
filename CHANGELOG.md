@@ -13,6 +13,7 @@
 - Fixed icons from CSS icon sets, such as Bootstrap Icons, being removed from a list item or paragraph with no text when pressing Enter or adding a table in Redactor.
 - Fixed not being able to link an icon on its own in Redactor fields.
 - Fixed not being able to delete or type over text that includes an SVG icon in Redactor fields.
+- Fixed Web Font icons and icons from CSS icon sets, such as Bootstrap Icons, not being shown in Redactor fields when an entry was reopened. Web Font icons added before 3.1.0 still aren’t shown.
 - Fixed SVG icons in Redactor content being shown very large in entry revisions.
 - Fixed the picker showing no icons at all when one of a field’s icon sets, such as a Font Awesome Kit, couldn’t be loaded.
 - Fixed element indexes and entry pages failing when a saved icon’s custom icon set couldn’t be loaded.

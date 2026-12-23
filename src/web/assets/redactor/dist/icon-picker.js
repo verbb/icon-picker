@@ -221,7 +221,8 @@
 
         loadSpritePreviews: function() {
             var root = this.app.editor.getElement().get();
-            if (!root.querySelector('.icon-picker-redactor-icon svg use')) return;
+            // Icons drawn with an `img` have nothing to load
+            if (!root.querySelector('.icon-picker-redactor-icon svg use, .icon-picker-redactor-icon span')) return;
             var load = function() {
                 if (this.stopped) return;
                 Craft.IconPicker.loadRedactorSpriteSheets().then(function(namespaces) {

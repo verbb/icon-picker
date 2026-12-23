@@ -3,7 +3,7 @@ import '../css/icon-picker.css';
 import { allDefined } from '@verbb/plugin-kit-web/plugin-kit';
 
 import { ICON_PICKER_PK_COMPONENTS } from './iconPickerPkComponents.js';
-import { loadSpriteSheets } from './icon/loadResources.js';
+import { loadEach, loadFonts, loadSpriteSheets } from './icon/loadResources.js';
 import { IconPickerInput } from './input/IconPickerInput';
 
 const INPUT_SELECTOR = '[data-icon-picker-auto-mount="input"], .ipui-input-component';
@@ -122,9 +122,14 @@ const hookCraftSlideoutMount = (): void => {
 
 Craft.IconPicker = Craft.IconPicker || {};
 Craft.IconPicker.mountAll = mountAll;
+// Every Redactor field needs the same resources, so fields that load together share one request
+let redactorResources: Promise<any> | undefined;
 Craft.IconPicker.loadRedactorSpriteSheets = async (): Promise<Record<string, string>> => {
-    const response = await Craft.sendActionRequest('POST', 'icon-picker/redactor/resources-for-field');
+    redactorResources ??= Craft.sendActionRequest('POST', 'icon-picker/redactor/resources-for-field').finally(() => { redactorResources = undefined; });
+    const response = await redactorResources;
     const sheets = response.data.spriteSheets ?? [];
+    // Web font and CSS class icons need their set's files to be drawn. Sprites don't wait for those, or fail with them.
+    void loadEach(response.data.fonts, loadFonts);
     await loadSpriteSheets(sheets);
     return Object.fromEntries(sheets.filter((sheet: { namespace?: string }) => sheet.namespace)
         .map((sheet: { name: string; namespace: string }) => [sheet.name, sheet.namespace]));
