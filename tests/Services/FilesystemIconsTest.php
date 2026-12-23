@@ -5,6 +5,7 @@ declare(strict_types=1);
 use GraphQL\GraphQL;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Schema;
+use craft\errors\FsException;
 use craft\fs\Local;
 use craft\helpers\FileHelper;
 use verbb\iconpicker\IconPicker;
@@ -17,12 +18,13 @@ use verbb\iconpicker\iconsets\SvgSprite;
 use verbb\iconpicker\iconsets\WebFont;
 use verbb\iconpicker\models\Icon;
 use verbb\iconpicker\variables\IconPickerVariable;
+use yii\caching\ArrayCache;
 
 /**
  * A Local filesystem stands in for remote storage such as S3. It goes through the same Craft filesystem API, and
  * icons sit outside the local `iconSetsPath`, so any fallback to the local folder would fail these tests.
  */
-function iconFilesystemFixture(array $files, bool $hasUrls = true): array
+function iconFilesystemFixture(array $files, bool $hasUrls = true, string $type = Local::class): array
 {
     // Local filesystems list real paths, so the root can't sit behind a symlinked temp folder
     $root = realpath(sys_get_temp_dir()) . '/icon-fs-' . bin2hex(random_bytes(4));
@@ -32,7 +34,7 @@ function iconFilesystemFixture(array $files, bool $hasUrls = true): array
     }
 
     $fs = Craft::$app->getFs()->createFilesystem([
-        'type' => Local::class,
+        'type' => $type,
         'name' => 'Icon storage',
         'handle' => 'iconStorage' . bin2hex(random_bytes(4)),
         'hasUrls' => $hasUrls,
@@ -256,6 +258,78 @@ it('uses a root-relative filesystem URL as is on subfolder installs', function()
     }
 });
 
+it('only keeps a catalog briefly when the filesystem fails while building it', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture([
+        'icons/brands/a.svg' => '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+        'icons/brands/b.svg' => '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+    ], true, FailingListingFs::class);
+
+    $settings = IconPicker::$plugin->getSettings();
+    $previous = [$settings->enableCache, Craft::$app->get('cache')];
+    $cache = new DurationRecordingCache(['defaultDuration' => 86400]);
+    $settings->enableCache = true;
+    Craft::$app->set('cache', $cache);
+    $cacheKey = $cache->buildKey(IconSet::getCacheKey('flakyBrands'));
+
+    try {
+        FailingListingFs::$fail = true;
+        $set = new SvgFolder(['handle' => 'flakyBrands', 'folder' => '/brands']);
+        $set->populateIcons(false);
+
+        expect($set->icons)->toBe([])
+            ->and($cache->durations[$cacheKey])->toBe(300);
+
+        FailingListingFs::$fail = false;
+        $set = new SvgFolder(['handle' => 'flakyBrands', 'folder' => '/brands']);
+        $set->populateIcons(false);
+
+        expect($set->icons)->toHaveCount(2)
+            ->and($cache->durations[$cacheKey])->toBe(86400);
+    } finally {
+        FailingListingFs::$fail = false;
+        $settings->enableCache = $previous[0];
+        Craft::$app->set('cache', $previous[1]);
+        $restore();
+    }
+});
+
+it('only keeps an empty filesystem catalog briefly, as Craft hides a folder it can’t list', function() {
+    [$fs, $root, $restore] = iconFilesystemFixture([
+        'icons/brands/a.svg' => '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+        'icons/brands/b.svg' => '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+    ], true, FailingListingFs::class);
+
+    $settings = IconPicker::$plugin->getSettings();
+    $previous = [$settings->enableCache, Craft::$app->get('cache')];
+    $cache = new DurationRecordingCache(['defaultDuration' => 86400]);
+    $settings->enableCache = true;
+    Craft::$app->set('cache', $cache);
+    $cacheKey = $cache->buildKey(IconSet::getCacheKey('hiddenBrands'));
+
+    try {
+        FailingListingFs::$hide = true;
+        $set = new SvgFolder(['handle' => 'hiddenBrands', 'folder' => '/brands']);
+        $set->populateIcons(false);
+
+        expect($set->icons)->toBe([])
+            ->and($cache->durations[$cacheKey])->toBe(300);
+
+        // A failure outside the build, such as an inline read of a missing file, doesn't shorten a healthy catalog
+        FailingListingFs::$hide = false;
+        IconFilesystem::read('icons/missing.svg');
+        $set = new SvgFolder(['handle' => 'hiddenBrands', 'folder' => '/brands']);
+        $set->populateIcons(false);
+
+        expect($set->icons)->toHaveCount(2)
+            ->and($cache->durations[$cacheKey])->toBe(86400);
+    } finally {
+        FailingListingFs::$hide = false;
+        $settings->enableCache = $previous[0];
+        Craft::$app->set('cache', $previous[1]);
+        $restore();
+    }
+});
+
 it('validates the filesystem setting and only requires the local folder without one', function() {
     [$fs, $root, $restore] = iconFilesystemFixture([], false);
     $settings = IconPicker::$plugin->getSettings();
@@ -315,3 +389,41 @@ it('never falls back to the local folder when the filesystem is missing', functi
         FileHelper::removeDirectory($local);
     }
 });
+
+/**
+ * A Local filesystem whose listing can be made to fail, standing in for a remote filesystem with a transient error, or
+ * to list nothing, as Craft's Local filesystem does for a folder it can't read.
+ */
+class FailingListingFs extends Local
+{
+    public static bool $fail = false;
+    public static bool $hide = false;
+
+    public function getFileList(string $directory = '', bool $recursive = true): Generator
+    {
+        if (self::$fail) {
+            throw new FsException('Simulated timeout');
+        }
+
+        if (self::$hide) {
+            return (fn() => yield from [])();
+        }
+
+        return parent::getFileList($directory, $recursive);
+    }
+}
+
+/**
+ * Records the duration each cache entry is stored with.
+ */
+class DurationRecordingCache extends ArrayCache
+{
+    public array $durations = [];
+
+    protected function setValue($key, $value, $duration)
+    {
+        $this->durations[$key] = $duration;
+
+        return parent::setValue($key, $value, $duration);
+    }
+}

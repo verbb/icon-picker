@@ -29,6 +29,24 @@ class IconFilesystem
         return IconPicker::$plugin->getSettings()->usesIconSetsFs();
     }
 
+    /**
+     * Returns how many listings and reads were requested from the filesystem since this process started. Compare the
+     * count before and after building something to tell whether it used the filesystem.
+     */
+    public static function getRequestCount(): int
+    {
+        return self::$_requests;
+    }
+
+    /**
+     * Returns how many listings and reads have failed since this process started. Compare the count before and after
+     * building something to tell whether it's complete.
+     */
+    public static function getFailureCount(): int
+    {
+        return self::$_failures;
+    }
+
     public static function getFs(): ?FsInterface
     {
         return IconPicker::$plugin->getSettings()->getIconSetsFs();
@@ -78,6 +96,8 @@ class IconFilesystem
      */
     public static function findFiles(string $folder, array $options = []): array
     {
+        self::_countRequest();
+
         $fs = self::getFs();
         $folder = self::normalizePath($folder);
 
@@ -106,6 +126,7 @@ class IconFilesystem
                 }
             }
         } catch (Throwable $e) {
+            self::$_failures++;
             IconPicker::error('Unable to list icon files in “' . self::getFsPath($folder) . '” on the icon sets filesystem: ' . $e->getMessage());
 
             return [];
@@ -121,6 +142,8 @@ class IconFilesystem
      */
     public static function findDirectories(): array
     {
+        self::_countRequest();
+
         $fs = self::getFs();
 
         if (!$fs) {
@@ -146,6 +169,7 @@ class IconFilesystem
                 }
             }
         } catch (Throwable $e) {
+            self::$_failures++;
             IconPicker::error('Unable to list icon folders on the icon sets filesystem: ' . $e->getMessage());
 
             return [];
@@ -159,6 +183,8 @@ class IconFilesystem
 
     public static function fileExists(string $path): bool
     {
+        self::_countRequest();
+
         $fs = self::getFs();
         $path = self::normalizePath($path);
 
@@ -169,6 +195,7 @@ class IconFilesystem
         try {
             return $fs->fileExists(self::getFsPath($path));
         } catch (Throwable $e) {
+            self::$_failures++;
             IconPicker::error('Unable to check for “' . self::getFsPath($path) . '” on the icon sets filesystem: ' . $e->getMessage());
         }
 
@@ -180,6 +207,8 @@ class IconFilesystem
      */
     public static function read(string $path): ?string
     {
+        self::_countRequest();
+
         $fs = self::getFs();
         $path = self::normalizePath($path);
 
@@ -190,6 +219,7 @@ class IconFilesystem
         try {
             return $fs->read(self::getFsPath($path));
         } catch (Throwable $e) {
+            self::$_failures++;
             IconPicker::error('Unable to read “' . self::getFsPath($path) . '” from the icon sets filesystem: ' . $e->getMessage());
         }
 
@@ -229,7 +259,7 @@ class IconFilesystem
         if ($settings->enableCache) {
             // A missing file is only remembered briefly, so a broken selection doesn't request the filesystem on every
             // render, while a file added later still appears without clearing caches.
-            $duration = $contents === '' ? 300 : null;
+            $duration = $contents === '' ? self::FAILED_READ_DURATION : null;
 
             $cache->set($cacheKey, $contents, $duration, new TagDependency(['tags' => [self::_cacheTag()]]));
         }
@@ -281,8 +311,32 @@ class IconFilesystem
     }
 
 
+    // Constants
+    // =========================================================================
+
+    /**
+     * How long, in seconds, a missing file, or a catalog built empty or while the filesystem failed, is kept in the cache.
+     */
+    public const FAILED_READ_DURATION = 300;
+
+
+    // Properties
+    // =========================================================================
+
+    private static int $_requests = 0;
+    private static int $_failures = 0;
+
+
     // Private Methods
     // =========================================================================
+
+    private static function _countRequest(): void
+    {
+        // A filesystem handle that doesn't resolve still counts, so what was built without it isn't kept for long
+        if (self::isEnabled()) {
+            self::$_requests++;
+        }
+    }
 
     private static function _cacheTag(): string
     {

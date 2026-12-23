@@ -150,12 +150,21 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
         $this->_metadata = [];
         $this->_refreshMetadata = !$fromCache;
 
+        $fsRequests = IconFilesystem::getRequestCount();
+        $fsFailures = IconFilesystem::getFailureCount();
+
         // Populates the icons (and fonts/spritesheets) based on the icon set class.
         $this->fetchIcons();
 
         // Save the icon set to the cache, if using
         if ($settings->enableCache) {
-            Craft::$app->getCache()->set($cacheKey, $this->_serializeToCache($this));
+            // A filesystem error leaves the catalog incomplete, and Craft's Local filesystem lists a folder it can't
+            // read as empty, so only keep these briefly and build them again once the filesystem answers.
+            $failed = IconFilesystem::getFailureCount() > $fsFailures;
+            $emptyFromFs = !$this->icons && IconFilesystem::getRequestCount() > $fsRequests;
+            $duration = $failed || $emptyFromFs ? IconFilesystem::FAILED_READ_DURATION : null;
+
+            Craft::$app->getCache()->set($cacheKey, $this->_serializeToCache($this), $duration);
         }
 
         // Save the data as preloaded, in case we need it again for the same request.
