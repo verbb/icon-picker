@@ -47,6 +47,7 @@ class IoniconsSvg extends RemoteSvgIconSet
 
     protected function buildSvgUrl(string $iconName, string $variant): string
     {
-        return "https://cdn.jsdelivr.net/npm/ionicons@{$this->version()}/dist/ionicons/svg/{$iconName}.svg";
+        // The files in `dist/ionicons/svg` rely on the `<ion-icon>` component's own styles, so use the standalone ones.
+        return "https://cdn.jsdelivr.net/npm/ionicons@{$this->version()}/dist/svg/{$iconName}.svg";
     }
 }

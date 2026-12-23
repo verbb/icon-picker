@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use verbb\iconpicker\base\RemoteSvgIconSet;
+use verbb\iconpicker\iconsets\IoniconsSvg;
 use verbb\iconpicker\iconsets\TablerIcons;
 use verbb\iconpicker\models\Icon;
 
@@ -93,4 +94,11 @@ it('picks up a rebuilt icon list for icons only the set itself lists', function(
 
     expect($set->resolveSvgUrl($first))->toBeNull()
         ->and($set->resolveSvgUrl($second))->toBe('https://cdn.example.test/outline/second-icon.svg');
+});
+
+it('loads the standalone Ionicons files, which draw without the ion-icon component', function() {
+    $set = new IoniconsSvg(['handle' => 'ionicons']);
+    $icon = new Icon(['type' => Icon::TYPE_SVG, 'iconSet' => 'outline', 'value' => 'alarm-outline']);
+
+    expect($set->resolveSvgUrl($icon))->toBe('https://cdn.jsdelivr.net/npm/ionicons@8.1.0/dist/svg/alarm-outline.svg');
 });

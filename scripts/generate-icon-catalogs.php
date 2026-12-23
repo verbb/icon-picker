@@ -265,7 +265,7 @@ $ioniconsDefault = [];
 foreach ($ioniconsPackage['files'] ?? [] as $file) {
     $path = $file['name'] ?? '';
 
-    if (!str_contains($path, '/dist/ionicons/svg/') || !str_ends_with($path, '.svg')) {
+    if (!str_contains($path, '/dist/svg/') || !str_ends_with($path, '.svg')) {
         continue;
     }
 
