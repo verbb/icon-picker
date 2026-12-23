@@ -186,7 +186,7 @@ describe('Icon normalize security', function() {
 
 describe('Remote SVG catalog trust', function() {
     it('derives URLs only for an exact configured catalog entry', function() {
-        $iconSet = new class extends RemoteSvgIconSet {
+        $iconSet = new class () extends RemoteSvgIconSet {
             public function fetchIcons(): void
             {
                 $this->icons = [new Icon([
@@ -255,6 +255,60 @@ describe('Sprite sheet URL fallback', function() {
         'relative URL' => [false, 'https://site.test', '/icon-picker/', false],
         'non-HTTP URL' => [false, 'https://site.test', 'file:///icons/', false],
     ]);
+
+    it('reads sheets on the site’s own host from the web root instead of requesting them', function() {
+        $tmp = sys_get_temp_dir() . '/icon-picker-test-' . bin2hex(random_bytes(4));
+        mkdir($tmp);
+        mkdir($tmp . '/icons');
+        mkdir($tmp . '/web');
+        mkdir($tmp . '/web/assets');
+        file_put_contents($tmp . '/web/assets/web-sprites.svg', '<svg><symbol id="web"></symbol></svg>');
+        file_put_contents($tmp . '/outside.svg', '<svg><title>OUTSIDE_MARKER</title></svg>');
+
+        $settings = IconPicker::$plugin->getSettings();
+        $request = Craft::$app->getRequest();
+        $previousPath = $settings->iconSetsPath;
+        $previousUrl = $settings->iconSetsUrl;
+        $previousDynamic = $request->isWebAliasSetDynamically;
+        $previousWeb = Craft::getAlias('@web', false);
+        $previousWebroot = Craft::getAlias('@webroot', false);
+
+        // The Icons URL is this site's own fixed URL, but points at a folder other than the Icons Path. Port 9 refuses
+        // connections, so a sheet can only come from disk.
+        $settings->iconSetsPath = $tmp . '/icons';
+        $settings->iconSetsUrl = 'http://127.0.0.1:9/assets/';
+        $request->isWebAliasSetDynamically = false;
+        Craft::setAlias('@web', 'http://127.0.0.1:9');
+        Craft::setAlias('@webroot', $tmp . '/web');
+
+        try {
+            $variable = new IconPickerVariable();
+
+            expect((string)$variable->spritesheet('web-sprites.svg'))->toContain('<symbol id="web">')
+                ->and((string)$variable->spritesheet('web-sprites.svg?v=2'))->toContain('<symbol id="web">')
+                ->and((string)$variable->spritesheet('missing-sprites.svg'))->toBe('')
+                ->and(IconPickerHelper::getSpriteSheetFromUrl('http://127.0.0.1:9/../outside.svg'))->toBe('')
+                ->and(IconPickerHelper::getWebrootPathForUrl('http://127.0.0.1:9/assets/a%20b.svg?v=2'))->toBe('assets/a b.svg')
+                ->and(IconPickerHelper::getWebrootPathForUrl('http://127.0.0.1:8080/assets/a.svg'))->toBeNull()
+                ->and(IconPickerHelper::getWebrootPathForUrl('https://cdn.example.com/assets/a.svg'))->toBeNull();
+
+            // Files are served relative to a subfolder `@web`
+            Craft::setAlias('@web', 'http://127.0.0.1:9/sub');
+            expect(IconPickerHelper::getWebrootPathForUrl('http://127.0.0.1:9/sub/assets/a.svg'))->toBe('assets/a.svg');
+        } finally {
+            $settings->iconSetsPath = $previousPath;
+            $settings->iconSetsUrl = $previousUrl;
+            $request->isWebAliasSetDynamically = $previousDynamic;
+            Craft::setAlias('@web', $previousWeb ?: null);
+            Craft::setAlias('@webroot', $previousWebroot ?: null);
+            @unlink($tmp . '/web/assets/web-sprites.svg');
+            @unlink($tmp . '/outside.svg');
+            @rmdir($tmp . '/web/assets');
+            @rmdir($tmp . '/web');
+            @rmdir($tmp . '/icons');
+            @rmdir($tmp);
+        }
+    });
 });
 
 describe('Icon path containment', function() {

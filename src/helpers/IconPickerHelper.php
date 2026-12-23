@@ -106,6 +106,94 @@ class IconPickerHelper
     }
 
     /**
+     * Loads a sprite sheet that isn't in the icon sets folder from its URL, when the icon sets URL is fixed. A URL on
+     * this site's own host serves a file from the web root, so that file is read from disk instead. Fetching it would
+     * return the site's 404 page when the file is missing, and that page may load the same sheet again, which ties up
+     * every PHP worker.
+     */
+    public static function getSpriteSheetFromUrl(string $url): string
+    {
+        if ($url === '' || !self::hasFixedIconSetsUrl()) {
+            return '';
+        }
+
+        $path = self::getWebrootPathForUrl($url);
+
+        if ($path === null) {
+            return self::getFileContents($url);
+        }
+
+        $webroot = rtrim(FileHelper::normalizePath((string)Craft::getAlias('@webroot', false)), DIRECTORY_SEPARATOR);
+
+        if ($webroot === '' || str_contains($path, "\0")) {
+            return '';
+        }
+
+        $resolved = FileHelper::normalizePath($webroot . DIRECTORY_SEPARATOR . $path);
+
+        if (!str_starts_with($resolved, $webroot . DIRECTORY_SEPARATOR) || !is_file($resolved) || !preg_match('/\.svg$/i', $resolved)) {
+            return '';
+        }
+
+        return (string)@file_get_contents($resolved);
+    }
+
+    /**
+     * Returns the path relative to `@webroot` that a URL on this site's own host serves, or null for a URL on another
+     * host, such as a CDN. The site's own host is the host of `@web`, of any site's base URL, or of the current request.
+     */
+    public static function getWebrootPathForUrl(string $url): ?string
+    {
+        $origin = static function(?string $value): ?string {
+            $parts = parse_url((string)$value);
+            $host = strtolower($parts['host'] ?? '');
+
+            if ($host === '') {
+                return null;
+            }
+
+            $port = $parts['port'] ?? null;
+
+            return $port && !in_array($port, [80, 443], true) ? "{$host}:{$port}" : $host;
+        };
+
+        $target = $origin($url);
+
+        if ($target === null) {
+            return null;
+        }
+
+        $web = (string)Craft::getAlias('@web', false);
+        $own = [$origin($web)];
+
+        foreach (Craft::$app->getSites()->getAllSites(true) as $site) {
+            $own[] = $origin($site->getBaseUrl());
+        }
+
+        // The request's own host covers alias domains that aren't `@web` or a site's base URL, so a request for a
+        // missing sheet on one of them stops after one level. The scheme is ignored, since both serve the same files.
+        $request = Craft::$app->getRequest();
+
+        if (!$request->getIsConsoleRequest()) {
+            $own[] = $origin($request->getHostInfo());
+        }
+
+        if (!in_array($target, $own, true)) {
+            return null;
+        }
+
+        // Files are served relative to `@web`, which can be a subfolder
+        $path = rawurldecode((string)parse_url($url, PHP_URL_PATH));
+        $webPath = rtrim((string)parse_url($web, PHP_URL_PATH), '/');
+
+        if ($webPath !== '' && str_starts_with($path, $webPath . '/')) {
+            $path = substr($path, strlen($webPath));
+        }
+
+        return ltrim($path, '/');
+    }
+
+    /**
      * Returns whether the icon sets URL is a fixed absolute URL, rather than one built from the request's host.
      */
     public static function hasFixedIconSetsUrl(): bool

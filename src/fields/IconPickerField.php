@@ -493,10 +493,10 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
                         // from the request host. Neither loader throws, so an unavailable sheet can't abort an element index.
                         $spriteSheetData = IconPickerHelper::getSvgContents((string)($spriteSheet['path'] ?? ($spriteSheet['name'] ?? '') . '.svg'));
 
-                        // Sheets that aren't in the icon sets folder are still fetched when the URL is fixed. A
+                        // Sheets that aren't in the icon sets folder are still loaded when the URL is fixed. A
                         // filesystem's URL serves the same files that were just read, so it isn't tried again.
-                        if ($spriteSheetData === '' && !IconFilesystem::isEnabled() && IconPickerHelper::hasFixedIconSetsUrl()) {
-                            $spriteSheetData = IconPickerHelper::getFileContents($spriteSheet['url']);
+                        if ($spriteSheetData === '' && !IconFilesystem::isEnabled()) {
+                            $spriteSheetData = IconPickerHelper::getSpriteSheetFromUrl((string)($spriteSheet['url'] ?? ''));
                         }
 
                         if ($spriteSheetData === '') {

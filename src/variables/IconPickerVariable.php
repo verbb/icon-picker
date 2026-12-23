@@ -36,9 +36,9 @@ class IconPickerVariable
             $sheet = IconPickerHelper::getLocalSvgContents($localPath, $webroot);
         }
 
-        // Sheets that aren't in the icon sets folder, such as ones only on a CDN, are still fetched when the URL is fixed
-        if ($sheet === '' && IconPickerHelper::hasFixedIconSetsUrl()) {
-            $sheet = IconPickerHelper::getFileContents(IconPickerHelper::getIconUrl($path));
+        // Sheets that aren't in the icon sets folder, such as ones only on a CDN, are still loaded when the URL is fixed
+        if ($sheet === '') {
+            $sheet = IconPickerHelper::getSpriteSheetFromUrl(IconPickerHelper::getIconUrl($path));
         }
 
         return Template::raw($sheet);

@@ -2,8 +2,12 @@
 
 ## Unreleased
 
+### Changed
+- `craft.iconPicker.spritesheet()` now reads sprite sheets on the site’s own host from the web root, rather than requesting them from **Icons URL**. Sheets on another host, such as a CDN, are still requested.
+
 ### Fixed
 - Fixed renaming or deleting an icon set failing with a memory error on sites with a lot of content.
+- Fixed a missing sprite sheet making every page that loads it request the site itself, which could use up every PHP worker when the 404 page loads the same sheet.
 
 ## 3.3.0 - 2026-12-19
 
