@@ -74,7 +74,7 @@ const startPlugin = () => {
         Craft: { t: (_category: string, value: string) => value },
     };
     new Function('Redactor', '$', 'Craft', 'document', source)(context.Redactor, wrap, context.Craft, document);
-    plugin.init({ cleaner: { addConvertRules() {}, addUnconvertRules() {} }, toolbar: { addButton: () => null }, block: { format() {} } });
+    plugin.init({ cleaner: { addConvertRules() {}, addUnconvertRules() {} }, toolbar: { addButton: () => null }, block: { format() {} }, selection: {} });
     plugin.start();
 
     return plugin;
@@ -178,7 +178,7 @@ it('marks existing inline image icons before Redactor prepares its image figures
     let html = '<p>Left <span class="icon-picker-redactor-icon"><img src="/badge.svg"></span> right</p><img src="/ordinary.jpg">';
     let rebuilds = 0;
     const app = {
-        block: { format() {} }, source: {
+        block: { format() {} }, selection: {}, source: {
             getStartedContent: () => html,
             getElement: () => ({ val: (value: string) => { html = value; } }),
             rebuildStartedContent: () => { rebuilds++; },
@@ -222,4 +222,19 @@ it('protects the spans of icons from Redactor’s heading cleanup', () => {
 
     expect(app.block.format()).toEqual([true, true]);
     expect(editor.querySelector('.non-editable')).toBeNull();
+});
+
+it('lets selected text that includes an icon be deleted, but not other non-editable content', () => {
+    let plugin: any;
+    const Redactor = { add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } };
+    new Function('Redactor', '$', 'Craft', 'document', source)(Redactor, wrap, {}, document);
+    let html = 'Some <span class="icon-picker-redactor-icon non-editable"><img src="star.svg"></span> text';
+    // Redactor asks this before Backspace, Delete, Enter and typing, and ignores the key when it's true
+    const selection = { hasNonEditable: () => true, isCollapsed: () => false, getHtml: () => html };
+    plugin.init({ selection, block: {} });
+
+    expect(selection.hasNonEditable()).toBe(false);
+
+    html += '<span class="non-editable">Fixed</span>';
+    expect(selection.hasNonEditable()).toBe(true);
 });

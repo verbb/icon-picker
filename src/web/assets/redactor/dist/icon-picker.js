@@ -22,6 +22,15 @@
                     spans.forEach(function(span) { span.classList.remove('non-editable'); });
                 }
             };
+
+            // Redactor ignores keys that would change a selection with a `non-editable` element. Icons only have the class so
+            // they load correctly, so let selected text that includes one be deleted or typed over.
+            app.selection.hasNonEditable = function() {
+                if (this.isCollapsed()) return false;
+                var template = document.createElement('template');
+                template.innerHTML = this.getHtml();
+                return !!template.content.querySelector('.non-editable:not(.icon-picker-redactor-icon)');
+            };
         },
 
         onstart: function() {
