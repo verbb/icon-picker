@@ -486,8 +486,7 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
         // Check if any of the icons have additional resources to include
         // Adding the `iconSetHandle` was a recent addition, so best to check
         if ($value->iconSetHandle) {
-            if ($iconSet = $value->getSourceIconSet()) {
-                $resources = $iconSet->getResourcesForIcon($value);
+            if (($iconSet = $value->getSourceIconSet()) && ($resources = IconPicker::$plugin->getIconSets()->loadForPreview($iconSet, 'resources', fn() => $iconSet->getResourcesForIcon($value)))) {
                 $resourceKey = hash('sha256', Json::encode($resources));
 
                 if (!in_array($resourceKey, IconPicker::$plugin->getService()->$cacheCategory, true)) {
@@ -658,7 +657,7 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
             return;
         }
 
-        $iconSet->populateIcons();
+        IconPicker::$plugin->getIconSets()->loadForPreview($iconSet, 'icons', fn() => $iconSet->populateIcons());
 
         foreach ($iconSet->icons as $icon) {
             if ($icon->value !== $value->value) {

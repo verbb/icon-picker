@@ -54,6 +54,7 @@ class IconSets extends Component
     private ?array $_preloadedIconSets = null;
     private array $_preloadedResources = [];
     private array $_catalogIndexes = [];
+    private array $_failedPreviews = [];
     private ?array $_deletedHandles = null;
 
 
@@ -158,7 +159,7 @@ class IconSets extends Component
     public function setPreloadedIconSet(string $key, IconSet $value): void
     {
         $this->_preloadedIconSets[$key] = $value;
-        unset($this->_catalogIndexes[$key]);
+        unset($this->_catalogIndexes[$key], $this->_failedPreviews[$key]);
     }
 
     public function getPreloadedResources(string $key): ?array
@@ -197,6 +198,29 @@ class IconSets extends Component
         }
 
         return $this->_catalogIndexes[$key];
+    }
+
+    /**
+     * Runs one step of loading a set to draw a saved icon, and returns null if it fails, so that a set that can't load
+     * doesn't stop an entry page or element index. A failed step isn't tried again in the same request, because every icon
+     * on the page would ask a failing provider again.
+     */
+    public function loadForPreview(IconSetInterface $iconSet, string $step, callable $load): mixed
+    {
+        $key = IconSet::getCacheKey((string)$iconSet->handle);
+
+        if (isset($this->_failedPreviews[$key][$step])) {
+            return null;
+        }
+
+        try {
+            return $load();
+        } catch (Throwable $e) {
+            IconPicker::error('Unable to load the “' . $iconSet->handle . '” icon set for a preview: ' . $e->getMessage());
+            $this->_failedPreviews[$key][$step] = true;
+
+            return null;
+        }
     }
 
     public function createIconSetConfig(IconSetInterface $iconSet): array
@@ -454,7 +478,7 @@ class IconSets extends Component
         }
 
         $key = IconSet::getCacheKey($handle);
-        unset($this->_preloadedIconSets[$key], $this->_preloadedResources[$key], $this->_catalogIndexes[$key]);
+        unset($this->_preloadedIconSets[$key], $this->_preloadedResources[$key], $this->_catalogIndexes[$key], $this->_failedPreviews[$key]);
         Craft::$app->getCache()->delete($key);
     }
 

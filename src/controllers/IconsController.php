@@ -13,11 +13,11 @@ use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\web\Controller;
 
+use Throwable;
+
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\Response;
-
-use Throwable;
 
 class IconsController extends Controller
 {
@@ -155,6 +155,7 @@ class IconsController extends Controller
             'fonts' => [],
             'spriteSheets' => [],
             'scripts' => [],
+            'failedIconSets' => [],
         ];
 
         $iconSets = IconPicker::$plugin->getIconSets()->getIconSetsForField($field);
@@ -162,8 +163,24 @@ class IconsController extends Controller
         $json['showSetHeadings'] = count($iconSets) > 1;
 
         foreach ($iconSets as $iconSet) {
+            // Leave out a set that can't load, such as a Font Awesome Kit while its API is down, and keep the others. The
+            // set has to throw here, because catching the failure any earlier would cache an empty set.
+            try {
+                if ($includeIcons) {
+                    $iconSet->populateIcons();
+                } else {
+                    // Chip preload for non-SVG values — skip catalog hydration.
+                    $iconSet->populateResources();
+                }
+            } catch (Throwable $e) {
+                IconPicker::error('Unable to load the “' . $iconSet->handle . '” icon set: ' . $e->getMessage());
+
+                $json['failedIconSets'][] = ['handle' => $iconSet->handle, 'name' => $iconSet->name];
+
+                continue;
+            }
+
             if ($includeIcons) {
-                $iconSet->populateIcons();
                 $json['iconSets'][$iconSet->handle] = [
                     'id' => $iconSet->uid ?: $iconSet->handle,
                     'label' => $iconSet->name,
@@ -175,9 +192,6 @@ class IconsController extends Controller
                     $item['browsePath'] = $iconSet instanceof SvgFolder ? $iconSet->getIconGroupPath($icon) : '';
                     $json['icons'][] = $item;
                 }
-            } else {
-                // Chip preload for non-SVG values — skip catalog hydration.
-                $iconSet->populateResources();
             }
 
             $json['fonts'] = array_merge($json['fonts'], $this->_getResourcesWithSource($iconSet->getFonts(), $iconSet));
@@ -196,7 +210,15 @@ class IconsController extends Controller
             $value = $this->_element->getFieldValue($layoutField->handle);
 
             if ($value instanceof Icon && $value->value && ($source = $value->getSourceIconSet())) {
-                foreach ($source->getResourcesForIcon($value) as $key => $resources) {
+                try {
+                    $savedResources = $source->getResourcesForIcon($value);
+                } catch (Throwable $e) {
+                    IconPicker::error('Unable to load the resources for the “' . $source->handle . '” icon set: ' . $e->getMessage());
+
+                    continue;
+                }
+
+                foreach ($savedResources as $key => $resources) {
                     $json[$key] = array_merge($json[$key], $this->_getResourcesWithSource($resources, $source));
                 }
             }

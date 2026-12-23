@@ -1142,8 +1142,12 @@ export class IconPickerInput {
             ])).flat();
 
             if (!preload && payload.icons) {
-                // Icons can't be drawn without their set's resources, so only leave out the sets that failed.
-                const failedSets = new Map(failed.map((resource) => [resource.iconSetHandle, resource.iconSetName]));
+                // The server leaves out sets it can't load. Icons can't be drawn without their set's resources either, so
+                // leave out the sets that failed here too.
+                const failedSets = new Map([
+                    ...((payload.failedIconSets || []) as { handle: string; name: string }[]).map((set) => [set.handle, set.name] as const),
+                    ...failed.map((resource) => [resource.iconSetHandle, resource.iconSetName] as const),
+                ]);
                 const icons = (payload.icons as IconItem[]).filter((icon) => !failedSets.has(icon.iconSetHandle ?? ''));
 
                 this.failedSetNames = [...failedSets.values()];

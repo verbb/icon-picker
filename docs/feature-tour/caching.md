@@ -27,5 +27,6 @@ When icons are loaded from a filesystem with `iconSetsFs`, Icon Picker doesn't c
 | New SVGs missing after upload | Regenerate Icon Picker caches (Utilities), or re-save the field. |
 | Remote CDN icons look wrong after changing package version | Align **Package version** with the bundled catalogue, or leave blank for the plugin default. |
 | The picker says it couldn't load icons from a set | The browser couldn't load that set's stylesheet, script or spritesheet. Check that the site it loads from is reachable and allowed by your content security policy, then click **Retry**. Icons from other sets still work. |
+| The picker says it couldn't load icons from a Font Awesome Kit | Font Awesome's API couldn't be reached, or the set's API token is wrong or its environment variable isn't set. Craft's logs have the reason. Click **Retry** once it's fixed. |
 | Stale labels / keywords | Clear **Icon Picker cache**, then regenerate set caches. |
 | Very large SVG folders feel slow | Prefer sprites or a remote set for huge libraries; keep **Search Subfolders** scoped if you only need one depth. |

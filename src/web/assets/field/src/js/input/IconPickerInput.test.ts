@@ -218,6 +218,28 @@ it('keeps the icons of other sets when one set’s stylesheet can’t load', asy
     picker.destroy();
 });
 
+it('keeps the icons of other sets when the server couldn’t load one', async () => {
+    const { root, picker } = mount();
+    const { bootstrap, ...iconSets } = threeSets.iconSets;
+    vi.mocked(Craft.sendActionRequest).mockResolvedValue({ data: {
+        icons: threeSets.icons.filter((icon) => icon.iconSetHandle !== 'bootstrap'),
+        iconSets,
+        failedIconSets: [{ handle: 'bootstrap', name: bootstrap.label }],
+    } });
+    const state = picker as unknown as LoadState;
+    await state.fetchIcons();
+
+    const notice = root.querySelector<HTMLElement>('.ipui-icons-notice')!;
+    expect(state.iconsFiltered.map((icon) => icon.value)).toEqual(['/star.svg', 'ph ph-acorn']);
+    expect(notice.textContent).toContain('Couldn’t load icons from Bootstrap Icons.');
+
+    vi.mocked(Craft.sendActionRequest).mockResolvedValue({ data: { ...threeSets, fonts: [], failedIconSets: [] } });
+    notice.querySelector('button')!.click();
+    await vi.waitFor(() => expect(state.iconsFiltered).toHaveLength(3));
+    expect(notice.hidden).toBe(true);
+    picker.destroy();
+});
+
 it.each([['stylesheet', 'fonts', loadFonts], ['spritesheet', 'spriteSheets', loadSpriteSheets], ['script', 'scripts', loadScripts]] as const)('names the only set and shows Retry when its %s fails, and recovers on the next request', async (_name, key, loader) => {
     const { root, picker } = mount();
     vi.mocked(Craft.sendActionRequest).mockResolvedValue({ data: {
