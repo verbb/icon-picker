@@ -6,6 +6,7 @@
 - `craft.iconPicker.spritesheet()` now reads sprite sheets on the site’s own host from the web root, rather than requesting them from **Icons URL**. Sheets on another host, such as a CDN, are still requested.
 
 ### Fixed
+- Fixed SVG Sprite and Feather icons in Redactor tables being lost when an entry was opened and saved again.
 - Fixed Redactor removing icons from headings when pressing Backspace or Delete, or when changing a paragraph with an icon to a heading.
 - Fixed SVG Sprite and Feather icons in Redactor fields showing XML text beside them after an entry was autosaved, saved on another site or duplicated. Resave affected entries to remove text that’s already there.
 - Fixed not being able to delete or type over text that includes an SVG icon in Redactor fields.

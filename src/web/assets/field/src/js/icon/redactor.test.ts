@@ -238,3 +238,19 @@ it('lets selected text that includes an icon be deleted, but not other non-edita
     html += '<span class="non-editable">Fixed</span>';
     expect(selection.hasNonEditable()).toBe(true);
 });
+
+it('keeps an SVG icon on one line when a field is loaded, and puts back the symbol of a sprite that lost it', () => {
+    let plugin: any;
+    new Function('Redactor', '$', 'Craft', 'document', source)({ add: (_kind: string, _name: string, definition: unknown) => { plugin = definition; } }, wrap, { t: (_category: string, value: string) => value }, document);
+    const load = (html: string) => {
+        let value = html;
+        plugin.app = { source: { getStartedContent: () => value, getElement: () => ({ val: (next: string) => { value = next; } }), rebuildStartedContent() {} } };
+        plugin.onstart();
+        return value;
+    };
+    const icon = (svg: string) => `<table><tbody><tr><td>yes<span class="icon-picker-redactor-icon">${svg}</span></td></tr></tbody></table>`;
+    expect(load(icon('<!--?xml version="1.0"?-->\n<svg class="ip-sprite-sheet-a ip-sprite-symbol-bell">\n  <use href="#bell"></use>\n</svg>\n'))).toBe(icon('<svg class="ip-sprite-sheet-a ip-sprite-symbol-bell"><use href="#bell"></use></svg>'));
+    expect(load(icon('<svg class="ip-sprite-sheet-a ip-sprite-symbol-bell"></svg>'))).toBe(icon('<svg class="ip-sprite-sheet-a ip-sprite-symbol-bell"><use href="#bell"></use></svg>'));
+    expect(load(icon('<svg><text>x<tspan>a</tspan>\n<tspan>b</tspan></text></svg>'))).toBe(icon('<svg><text>x<tspan>a</tspan> <tspan>b</tspan></text></svg>'));
+    expect(load('<table><tbody><tr><td>one\ntwo</td></tr></tbody></table>')).toContain('one\ntwo');
+});

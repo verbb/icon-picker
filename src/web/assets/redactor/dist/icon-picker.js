@@ -41,7 +41,7 @@
                 var template = document.createElement('template');
                 template.innerHTML = html;
                 var images = template.content.querySelectorAll('span.icon-picker-redactor-icon:not(.non-editable) > img');
-                if (images.length) {
+                if (this.repairIcons(template.content) || images.length) {
                     images.forEach(function(image) { image.parentElement.classList.add('non-editable'); });
                     source.getElement().val(template.innerHTML);
                     source.rebuildStartedContent();
@@ -52,6 +52,8 @@
         start: function() {
             this.stopped = false;
             this.app.cleaner.addConvertRules('icon-picker-sprites', function($wrapper) {
+                // The field's first load is covered by `onstart()`. This is for content from the HTML view.
+                this.repairIcons($wrapper.get());
                 this.rewriteSprites($wrapper.get(), this.spriteNamespaces);
             }.bind(this));
             this.app.cleaner.addUnconvertRules('icon-picker-sprites', function($wrapper) {
@@ -93,6 +95,33 @@
             if (this.readyHandler) document.removeEventListener('icon-picker-ready', this.readyHandler);
             window.removeEventListener('keydown', this.escapeKeyDown, true);
             window.removeEventListener('keyup', this.escapeKeyUp, true);
+        },
+
+        repairIcons: function(root) {
+            var changed = false;
+            // Craft saves an icon's SVG over several lines, after an XML declaration that's read as a comment. In a table cell,
+            // Redactor starts a new line of content at each line break, which takes the SVG apart.
+            root.querySelectorAll('.icon-picker-redactor-icon').forEach(function(icon) {
+                var walker = document.createTreeWalker(icon, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_COMMENT);
+                var nodes = [];
+                while (walker.nextNode()) nodes.push(walker.currentNode);
+                nodes.forEach(function(node) {
+                    if (node.nodeType === Node.TEXT_NODE && !/[\r\n]/.test(node.data)) return;
+                    changed = true;
+                    // Spaces show in an SVG's own text
+                    if (node.nodeType === Node.COMMENT_NODE || (!node.data.trim() && !node.parentNode.closest('text'))) node.remove();
+                    else node.data = node.data.replace(/\r\n?|\n/g, ' ');
+                });
+            });
+            // Sprites that were already taken apart still name their symbol, so they can be put back.
+            root.querySelectorAll('.icon-picker-redactor-icon svg[class*="ip-sprite-symbol-"]').forEach(function(svg) {
+                if (svg.querySelector('use')) return;
+                var symbol = Array.from(svg.classList).find(function(name) { return name.startsWith('ip-sprite-symbol-'); });
+                try { symbol = decodeURIComponent(symbol.slice('ip-sprite-symbol-'.length)); } catch (error) { return; }
+                svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'use')).setAttribute('href', '#' + symbol);
+                changed = true;
+            });
+            return changed;
         },
 
         rewriteSprites: function(root, namespaces) {
