@@ -71,6 +71,15 @@ it('includes common Material Design Icons from the pinned font catalog', functio
     }
 });
 
+it('lists every Feather icon it has artwork for', function() {
+    $set = new \verbb\iconpicker\iconsets\Feather(['handle' => 'featherCatalog']);
+    $set->populateIcons(false);
+    $artwork = \craft\helpers\Json::decode(file_get_contents(dirname(__DIR__, 2) . '/src/json/feather-icons.json'));
+
+    expect(array_column($set->icons, 'value'))->toEqualCanonicalizing(array_keys($artwork))
+        ->toContain('check', 'download', 'arrow-left');
+});
+
 it('uses the legacy css.gg class for the renamed Vercel icon', function() {
     $set = new \verbb\iconpicker\iconsets\CssGg(['handle' => 'ggCatalog']);
     $set->populateIcons(false);
