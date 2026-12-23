@@ -187,7 +187,6 @@ it.each([['stylesheet', 'fonts', loadFonts], ['spritesheet', 'spriteSheets', loa
     picker.destroy();
 });
 
-
 it.each(['Enter', ' '])('preserves native Clear activation for %s without opening the picker', (key) => {
     const { root, picker } = mount({ type: 'css', value: 'bi bi-alarm', displayValue: 'bi bi-alarm', label: 'Alarm' });
     const clear = root.querySelector<HTMLButtonElement>('.ipui-icon-input-clear')!;
@@ -210,7 +209,6 @@ it('removes cleared icon markup consumed by the Redactor insertion dialog', () =
     expect(preview.innerHTML).toBe('');
     picker.destroy();
 });
-
 
 it('submits stable source identity and clears it with the selection', () => {
     const uid = 'a8887078-8df1-442a-909c-43ed16d293f5';
@@ -297,6 +295,54 @@ it('keeps the no-match message for searches of a populated catalog', () => {
     state.refreshPane();
     expect(root.querySelector('.ipui-icons-status')?.textContent).toBe('No icons match your query.');
     expect(root.querySelector('.ipui-icons-status pk-state-panel')).toBeNull();
+    picker.destroy();
+});
+
+type GridState = {
+    icons: unknown[];
+    catalogLoaded: boolean;
+    open: boolean;
+    search: string;
+    activeGridIndex: number;
+    virtualizer: HTMLElement & { scrollToIndex: ReturnType<typeof vi.fn> };
+    refreshPane(): void;
+    focusGridIndex(index: number): void;
+};
+
+it('shows new results from the top, and keeps its place when only the size changes', async () => {
+    const { picker } = mount();
+    const state = picker as unknown as GridState;
+    state.icons = Array.from({ length: 40 }, (_item, index) => ({ type: 'svg', value: `/arrow-${index}.svg`, label: `arrow ${index}` }));
+    state.catalogLoaded = true;
+    state.open = true;
+    state.refreshPane();
+    const grid = state.virtualizer;
+    grid.scrollToIndex = vi.fn();
+
+    grid.scrollTop = 500;
+    state.refreshPane();
+    expect(grid.scrollTop).toBe(500);
+
+    state.search = 'arrow';
+    state.refreshPane();
+    expect(grid.scrollTop).toBe(0);
+
+    // Safari needs the position set directly to get back to the first row
+    grid.scrollTop = 500;
+    state.focusGridIndex(0);
+    expect(grid.scrollTop).toBe(0);
+
+    // The browser restores a hidden grid's position, so a search cleared by closing goes to the top on the next open
+    const popover = grid.closest('pk-popover')!;
+    for (const [search, position] of [['arrow', 0], ['', 500]] as const) {
+        state.search = search;
+        popover.dispatchEvent(new Event('pk-after-hide'));
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        grid.scrollTop = 500;
+        popover.dispatchEvent(new Event('pk-show'));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        expect(grid.scrollTop).toBe(position);
+    }
     picker.destroy();
 });
 

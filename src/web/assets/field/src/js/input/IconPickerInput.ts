@@ -84,6 +84,8 @@ export class IconPickerInput {
     private readonly searchText = new WeakMap<IconItem, string>();
     private filteredCache: { source: IconItem[]; query: string; items: IconItem[] } | null = null;
     private rowSource: IconItem[] | null = null;
+    /** Set when closing clears a search, because a hidden grid can't be scrolled. */
+    private scrollToTopOnShow = false;
     private search = '';
     private cssAttribute = 'class';
     private isFetching = false;
@@ -366,8 +368,19 @@ export class IconPickerInput {
             // Rebind the full list only after the panel is gone (BEFORE cleared search
             // on tippy `onHidden`). Keeps exit animation free of a 2k-item refresh.
             if (hadSearch) {
+                this.scrollToTopOnShow = true;
                 this.schedulePaneRefresh();
             }
+        });
+
+        this.popover.addEventListener('pk-show', (event) => {
+            if (event.target !== this.popover || !this.scrollToTopOnShow) return;
+            this.scrollToTopOnShow = false;
+            requestAnimationFrame(() => {
+                if (this.virtualizer) {
+                    this.virtualizer.scrollTop = 0;
+                }
+            });
         });
 
         this.popover.addEventListener('pk-after-show', (event) => {
@@ -828,7 +841,12 @@ export class IconPickerInput {
         this.activeGridIndex = next;
         const token = ++this.focusGridToken;
 
-        this.virtualizer.scrollToIndex(this.rowPositions.rowOfIndex[next] ?? 0, 'nearest');
+        const row = this.rowPositions.rowOfIndex[next] ?? 0;
+        if (row === 0) {
+            // Safari ignores the virtualizer's scrollTo() to the top once the grid has been hidden and shown again.
+            this.virtualizer.scrollTop = 0;
+        }
+        this.virtualizer.scrollToIndex(row, 'nearest');
 
         const tryFocus = (): void => {
             if (token !== this.focusGridToken || !this.virtualizer) {
@@ -933,6 +951,10 @@ export class IconPickerInput {
 
         if (this.rowSource !== items || this.gridCols !== cols) {
             const restoreFocus = this.open && this.virtualizer.contains(document.activeElement);
+            // Different icons, such as search results, start from the top. A resize keeps its place.
+            if (this.rowSource !== items) {
+                this.virtualizer.scrollTop = 0;
+            }
             this.gridCols = cols;
             this.rowSource = items;
             this.hideTooltips();
