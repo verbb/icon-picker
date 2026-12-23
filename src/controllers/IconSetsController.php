@@ -65,7 +65,10 @@ class IconSetsController extends Controller
 
                 if ($iconSet instanceof MissingIconSet) {
                     $missingIconSetPlaceholder = $iconSet->getPlaceholderHtml();
+                    // The fallback doesn't copy the enabled state, so a disabled set would be shown, and saved, as enabled
+                    $enabled = $iconSet->getEnabled(false);
                     $iconSet = $iconSet->createFallback($firstIconSetType);
+                    $iconSet->setEnabled($enabled);
                 }
             } else {
                 $iconSet = $iconSetsService->createIconSet($firstIconSetType);

@@ -20,6 +20,8 @@
 - Fixed searching for an icon by name returning no matches when the name has a number next to a letter, such as “signal 5g” for `signal-5g`.
 - Fixed accented letters being replaced with plain ones in the icon names shown in the picker, such as “Ano” for `año`.
 - Fixed icon sets that were disabled before Icon Picker 3.1.0 showing as enabled.
+- Fixed new icon sets being enabled when they were switched off and had to be saved again because of an error.
+- Fixed saving a disabled icon set whose class is missing enabling it.
 - Fixed Ionicons outline icons showing as solid shapes, and some icons such as `menu` and `add` not showing at all. Saved icons are corrected without resaving. Sets with **Package version** set to 4.x need version 5 or later.
 - Fixed Web Font icon sets leaving out icons with code points above U+FFFF, such as all of those in the Material Design Icons font.
 - Fixed Feather icon sets missing 50 icons, such as `check`, `download` and `arrow-left`.
