@@ -136,6 +136,9 @@ class IconPickerField extends Field
         // would be applied to the model as configuration, including behaviours and event handlers.
         $value = array_intersect_key($value, array_flip(['value', 'iconSet', 'type', 'label', 'keywords']));
 
+        // Feed Me merges the icons when a Matrix block in a feed has more than one for the same field. Use the last one.
+        $value = array_map(fn($property) => is_array($property) ? end($property) : $property, $value);
+
         return new Icon($value);
     }
 

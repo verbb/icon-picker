@@ -8,6 +8,7 @@
 - Fixed saving a disabled icon set whose class is missing enabling it.
 - Fixed Feed Me not importing anything when a mapped Icon Picker field uses all icon sets.
 - Fixed Feed Me skipping a whole item when its icon is blank, missing or doesn’t match any icon.
+- Fixed Feed Me updating every element with a mapped Icon Picker field on each run, even when nothing had changed.
 
 ## 2.0.28 - 2026-11-30
 
