@@ -173,11 +173,11 @@ class IconSets extends Component
 
         if ($isNewIconSet) {
             $iconSet->uid = StringHelper::UUID();
-            
+
             $iconSet->sortOrder = (new Query())
                     ->from(['{{%iconpicker_iconsets}}'])
                     ->max('[[sortOrder]]') + 1;
-        } else if (!$iconSet->uid) {
+        } elseif (!$iconSet->uid) {
             $iconSet->uid = Db::uidById('{{%iconpicker_iconsets}}', $iconSet->id);
         }
 
@@ -198,6 +198,7 @@ class IconSets extends Component
         $data = $event->newValue;
 
         $transaction = Craft::$app->getDb()->beginTransaction();
+
         try {
             $iconSetRecord = $this->_getIconSetRecord($iconSetUid, true);
             $isNewIconSet = $iconSetRecord->getIsNewRecord();
@@ -207,7 +208,7 @@ class IconSets extends Component
             $iconSetRecord->name = $data['name'];
             $iconSetRecord->handle = $data['handle'];
             $iconSetRecord->type = $data['type'];
-            $iconSetRecord->enabled = $data['enabled'];
+            $iconSetRecord->enabled = is_bool($data['enabled']) ? (int)$data['enabled'] : $data['enabled'];
             $iconSetRecord->sortOrder = $data['sortOrder'];
             $iconSetRecord->settings = ProjectConfigHelper::unpackAssociativeArrays($settings);
             $iconSetRecord->uid = $iconSetUid;
@@ -222,6 +223,7 @@ class IconSets extends Component
             $transaction->commit();
         } catch (Throwable $e) {
             $transaction->rollBack();
+
             throw $e;
         }
 
@@ -344,6 +346,7 @@ class IconSets extends Component
             $transaction->commit();
         } catch (Throwable $e) {
             $transaction->rollBack();
+
             throw $e;
         }
 

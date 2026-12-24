@@ -59,6 +59,11 @@ abstract class IconSet extends SavableComponent implements IconSetInterface, \Js
     public function getEnabled(bool $parse = true): bool|string
     {
         if ($parse) {
+            // A disabled set can be stored as an empty string, which Craft 4.17+ doesn't read as a boolean
+            if ($this->_enabled === '') {
+                return false;
+            }
+
             return App::parseBooleanEnv($this->_enabled) ?? true;
         }
 

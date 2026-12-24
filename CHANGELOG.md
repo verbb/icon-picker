@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed icon sets not being able to be disabled on Craft 4.17 and later. Any sets that were switched off but still showing are now disabled, so their icons are no longer available to pick.
+
 ## 2.0.28 - 2026-11-30
 
 ### Changed
