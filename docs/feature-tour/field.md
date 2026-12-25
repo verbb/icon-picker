@@ -8,7 +8,7 @@ Use an Icon Picker field when editors need to choose an icon from a collection y
 
 Create an [Icon Set](docs:feature-tour/icon-sets) before configuring the field. For a product feature, prepare a small collection of suitable symbols, then create a field under **Settings → Fields** called Feature Icon, with the handle `featureIcon`. The handle is the name you use to access the field in a template.
 
-Choose that collection under **Available Icon Sets**. Limiting the field to relevant icons helps editors make a consistent choice; choose **All** when every enabled collection is appropriate. Manage the collections under **Icon Picker → Settings → Icon Sets**.
+Choose that collection under **Available Icon Sets**. Limiting the field to relevant icons helps editors make a consistent choice; choose **All** when every enabled collection is appropriate. Manage the collections under **Settings → Icon Picker → Icon Sets**.
 
 Choose **Small**, **Default**, or **Large** under **Icon Size** to suit the artwork. The grid adjusts its column count to the field’s width. Small keeps room for readable labels, while Large gives detailed icons more space. Default uses the sizes from [Configuration](docs:get-started/configuration#iconitemwrappersize); the other presets scale those sizes.
 
@@ -30,4 +30,4 @@ Select an icon, save the entry and reopen it to confirm the selection is retaine
 
 Icon Picker fields are available in [Feed Me](https://plugins.craftcms.com/feed-me) imports. Choose the collections in the field's **Available Icon Sets** setting for the import to search, or choose **All** to search every enabled set. Map a feed value to the exact stored value of an icon in one of those sets, such as its path or CSS classes.
 
-Test one feed item before importing the full feed. Open the resulting entry and check both its selection and rendered output. A value that does not match an icon in the selected sets produces an empty field.
+Test one feed item before importing the full feed. Open the resulting entry and check both its selection and rendered output. A value that does not match an icon in the selected sets leaves the field empty on a new entry. An existing entry keeps its saved icon, unless the feed's **Set Empty Values** setting is on, which clears it.

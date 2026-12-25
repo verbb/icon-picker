@@ -1,6 +1,6 @@
 # Icon Sets
 
-An Icon Set tells Icon Picker where a collection of icons comes from and how those icons should be displayed. Create and manage sets under **Icon Picker → Settings → Icon Sets**, then choose which sets editors can use in each Icon Picker field. Icon Set settings are stored in project config so they can be deployed with the rest of your Craft configuration.
+An Icon Set tells Icon Picker where a collection of icons comes from and how those icons should be displayed. Create and manage sets under **Settings → Icon Picker → Icon Sets**, then choose which sets editors can use in each Icon Picker field. Icon Set settings are stored in project config so they can be deployed with the rest of your Craft configuration.
 
 There are a few different types of Icon Sets you can create:
 
@@ -30,12 +30,12 @@ To stop editors choosing a set's icons without affecting existing entries, disab
 ## Storing Icons on a Filesystem
 SVG Folder, SVG Sprite and Web Font sets read their files from the **Icons Path** folder by default. If your site runs on more than one server, or you'd rather keep icons out of your deployment, you can load them from a Craft filesystem instead, such as one using Amazon S3 or DigitalOcean Spaces.
 
-Go to **Icon Picker → Settings → General Settings**, choose the filesystem in **Icons Filesystem**, and enter the folder that holds your icons in **Filesystem Subpath**. The filesystem must have public URLs, because the field shows SVGs and loads fonts from their URLs. Icon Sets then list folders and files from the filesystem, and everything described below for **Icons Path** applies to the filesystem and subpath instead.
+Go to **Settings → Icon Picker → General Settings**, choose the filesystem in **Icons Filesystem**, and enter the folder that holds your icons in **Filesystem Subpath**. The filesystem must have public URLs, because the field shows SVGs and loads fonts from their URLs. Icon Sets then list folders and files from the filesystem, and everything described below for **Icons Path** applies to the filesystem and subpath instead.
 
 Saved selections store paths relative to the icon folder, so moving your icons from **Icons Path** to a filesystem with the same folder structure keeps existing selections working. Icon Picker caches the list of icons and any inline SVG markup it reads, so [refresh the cache](docs:feature-tour/caching#adding-new-icons) after changing files on the filesystem.
 
 ## SVG Folders
-Use an **SVG Folder** set when your project keeps individual `.svg` files in one directory. Choose the root or a subfolder relative to the **Icons Path** plugin setting. Icon Picker scans that location and makes each SVG available in the field.
+Use an **SVG Folder** set when your project keeps individual `.svg` files in one directory. Choose the root or a subfolder relative to the **Icons Path** plugin setting. Icon Picker scans that location and makes each SVG available in the field, except files and folders whose names start with an underscore, and [spritesheets](#svg-sprites) ending in `-sprites.svg`.
 
 Enable **Search Subfolders** to include `.svg` files nested under the selected folder (on by default). Turn it off to limit the catalogue to files directly in that folder.
 
@@ -84,13 +84,7 @@ This is also the only method to use **Font Awesome 6 Pro**.
 ### CDN
 The CDN option supports the free Font Awesome 5 and Font Awesome 6 collections without requiring a kit.
 
-You can pick the version (5 or 6) you wish to use, along with the licence (Free or Pro). You can also enable specific collections to be added, from the following:
-
-- Solid
-- Regular
-- Light
-- Duotone
-- Brands
+You can pick the version (5 or 6) you wish to use, along with the licence (Free or Pro). You can also enable specific collections. Solid, Regular and Brands are available with either licence, while Light and Duotone need the Pro licence.
 
 For example, choose only **Solid** and **Regular** when editors should not use the other styles.
 

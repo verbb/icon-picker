@@ -29,7 +29,7 @@ The glyph’s name for a web font icon. Other icons return `null`.
 
 **Type:** `String`
 
-The part of its icon set the icon comes from. This is the set's handle for SVG Folders, the spritesheet or font file's name for SVG Sprites and Web Fonts, and the variant for icon libraries that have them, such as `solid` for Heroicons.
+The part of its icon set the icon comes from. This is the set's handle for SVG Folders, the spritesheet's filename without `-sprites.svg` for SVG Sprites, such as `ui-icons` for `ui-icons-sprites.svg`, the font's filename without its extension for Web Fonts, and the variant for icon libraries that have them, such as `solid` for Heroicons.
 :::
 
 ::: reference
@@ -109,7 +109,7 @@ iconPickerField {
   "iconPickerField": {
     "type": "svg",
     "value": "/brands/accessible-icon.svg",
-    "url": "/assets/icons-testing/brands/accessible-icon.svg"
+    "url": "https://my-site.test/assets/icons-testing/brands/accessible-icon.svg"
   }
 }
 ```
