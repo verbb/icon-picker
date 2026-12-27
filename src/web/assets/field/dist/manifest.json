@@ -17,7 +17,7 @@
     "name": "iconPickerPkComponents"
   },
   "field/src/js/icon-picker.ts": {
-    "file": "assets/icon-picker-C1a76xF0.js",
+    "file": "assets/icon-picker-w8MyNDXi.js",
     "name": "icon-picker",
     "src": "field/src/js/icon-picker.ts",
     "isEntry": true,
@@ -33,7 +33,7 @@
     ]
   },
   "field/src/js/plugin-kit-register.ts": {
-    "file": "assets/pluginKit-Br_MygqI.js",
+    "file": "assets/pluginKit-ByOgGI1L.js",
     "name": "pluginKit",
     "src": "field/src/js/plugin-kit-register.ts",
     "isEntry": true,
@@ -41,7 +41,7 @@
       "_iconPickerPkComponents-BJpUpIpS.js"
     ],
     "css": [
-      "assets/pluginKit-CkJ7A1HB.css"
+      "assets/pluginKit-825DE1v8.css"
     ]
   }
 }
