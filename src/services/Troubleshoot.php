@@ -14,7 +14,7 @@ class Troubleshoot extends Component
     // Public Methods
     // =========================================================================
 
-    public function runDiagnostics(array $iconSets = null): array
+    public function runDiagnostics(?array $iconSets = null): array
     {
         $settings = IconPicker::$plugin->getSettings();
 

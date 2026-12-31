@@ -45,7 +45,7 @@ class IconSetsController extends Controller
         return $this->renderTemplate('icon-picker/settings/icon-sets', compact('iconSets'));
     }
 
-    public function actionEdit(int $iconSetId = null, IconSetInterface $iconSet = null): Response
+    public function actionEdit(?int $iconSetId = null, ?IconSetInterface $iconSet = null): Response
     {
         $iconSetsService = IconPicker::$plugin->getIconSets();
 

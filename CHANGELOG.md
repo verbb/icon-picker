@@ -5,6 +5,7 @@
 ### Fixed
 - Fixed waiting icon cache jobs stopping the rest of Craft’s queue while Icon Picker is disabled. Those jobs now fail instead, and can be retried from the queue manager once Icon Picker is enabled again.
 - Fixed an error when reinstalling Icon Picker from the control panel in dev mode, if the icons folder had changed since it was uninstalled.
+- Fixed code that’s deprecated in PHP 8.4 and later.
 
 ## 3.4.1 - 2026-12-28
 

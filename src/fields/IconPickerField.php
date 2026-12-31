@@ -267,7 +267,7 @@ class IconPickerField extends Field implements ThumbableFieldInterface, Previewa
         return $icon;
     }
 
-    public function serializeValue(mixed $value, ElementInterface $element = null): mixed
+    public function serializeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         if ($value instanceof Icon) {
             $value = $value->serializeValueForDb();
