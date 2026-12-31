@@ -36,6 +36,8 @@ class GenerateIconSetCache extends BaseJob
 
     protected function defaultDescription(): ?string
     {
-        return Craft::t('icon-picker', 'Generating icon cache for "{iconSetHandle}"', ['iconSetHandle' => $this->iconSetHandle]);
+        // Craft also asks for this just before running the job, where an error would stop the rest of the queue. Icon Picker’s
+        // translations aren’t available while it’s disabled.
+        return IconPicker::$plugin ? Craft::t('icon-picker', 'Generating icon cache for "{iconSetHandle}"', ['iconSetHandle' => $this->iconSetHandle]) : "Generating icon cache for \"$this->iconSetHandle\"";
     }
 }

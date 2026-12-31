@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- Fixed waiting icon cache jobs stopping the rest of Craft’s queue while Icon Picker is disabled. Those jobs now fail instead, and can be retried from the queue manager once Icon Picker is enabled again.
+
 ## 3.4.1 - 2026-12-28
 
 ### Changed
