@@ -77,6 +77,12 @@ class Service extends Component
             return;
         }
 
+        // Craft also loads Icon Picker to install it, before its table exists, and while an update waits for its migrations. The folder's
+        // remembered time is left alone, so a change is picked up on the first control panel request afterwards.
+        if (!IconPicker::$plugin->isInstalled || Craft::$app->getPlugins()->isPluginUpdatePending(IconPicker::$plugin)) {
+            return;
+        }
+
         // Checking a remote filesystem on every control panel request would be slow, so changes there need a cache clear
         if (IconFilesystem::isEnabled()) {
             return;
